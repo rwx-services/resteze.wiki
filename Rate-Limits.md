@@ -1,6 +1,8 @@
 # Rate Limits
 
-Every API rate-limits differently. Some count requests in fixed windows and report the count in `X-RateLimit-*` headers. Others refill a token bucket, drain a leaky bucket, or count a sliding window, and say nothing until a 429. Some put the quota in the body, some signal a secondary limit with a 403, and many set different limits per endpoint. Resteze does not try to know any of this. Each client gets one object, its `RateLimiter`, through which it describes the API's mechanics, and the client consults that object at fixed points in every request.
+An API with a rate limit refuses requests that arrive too fast, usually with a 429, sometimes only after a quota you could not see has been spent. A client that ignores the limit fails at the worst moment, under load, and a client that retries blindly makes it worse. Handling it well means three things: pacing requests so the limit is rarely hit, knowing where you stand at any moment, and recovering sensibly when the API says no anyway. The algorithm the API enforces, what it reports back, and what a reasonable recovery looks like all differ from one API to the next.
+
+Resteze provides the framework for all three without assuming the specifics of any API. Each client module gets a `RateLimiter`, which the client consults at fixed points in every request: before sending, after every response, and after every 429. Built-in strategies cover the four common algorithms, the limiter exposes its view of the limit on every response and error, and the retry policy is yours to set. The rest of this page covers each in turn.
 
 ## What Resteze does on its own
 
@@ -29,7 +31,7 @@ When `retry?` says yes, the client waits `retry_after` seconds and sends the req
 
 ## Picking a strategy
 
-The four common algorithms are built in. Choose one with `strategy` in your module's `RateLimiter`:
+The four common algorithms are built in. Choose one with `strategy` in your module's `RateLimiter`; each has its own page with options, a worked timeline, and advice on when it fits:
 
 ```ruby
 module CampaignApi
@@ -39,44 +41,19 @@ module CampaignApi
 end
 ```
 
-| Strategy | Options | Behaviour |
+| Strategy | Options | One line |
 |---|---|---|
-| `:fixed_window` | `limit:`, `window:` (seconds), `headers:`, `reset:` | At most `limit` requests per window, windows aligned to the first request. A spent window waits for the next one |
-| `:sliding_window` | `limit:`, `window:` (seconds) | At most `limit` requests in any trailing window. Exact, with memory bounded by `limit` |
-| `:token_bucket` | `capacity:`, `refill_rate:` (tokens per second) | Bursts of up to `capacity` after a quiet spell, then paced at the refill rate |
-| `:leaky_bucket` | `capacity:`, `leak_rate:` (requests per second) | Smooths bursts into a steady rate; a full bucket waits for room |
+| [[Fixed Window Strategy]] `:fixed_window` | `limit:`, `window:`, `headers:`, `reset:` | N per window, windows aligned to the first request. `headers: true` follows the API's own `X-RateLimit-*` counters |
+| [[Sliding Window Strategy]] `:sliding_window` | `limit:`, `window:` | N in any trailing window. Exact, no edge bursts |
+| [[Token Bucket Strategy]] `:token_bucket` | `capacity:`, `refill_rate:` | Bursts up to the capacity, then paced at the refill rate |
+| [[Leaky Bucket Strategy]] `:leaky_bucket` | `capacity:`, `leak_rate:` | A steady outbound rate; bursts are smoothed, not allowed |
+
+When none of them describes how the API counts, write one: [[Custom Strategies]] has the contract and a complete example.
 
 With a strategy in place:
 
 - `before_request` waits until the request fits the budget. The wait happens outside the limiter's lock, so one thread sleeping never stops another thread from being admitted or from recording a response.
 - `rate_limit` on any response or error returns a `Resteze::RateLimit` with `limit`, `remaining`, `reset` (a time, as seconds since the epoch, or `nil`) and `exhausted?`, reflecting the strategy's current view rather than any particular header.
-
-### Fixed windows that follow the API
-
-Some APIs tell you where you stand on every response. `headers: true` makes the fixed window follow those headers instead of trusting its own count:
-
-```ruby
-strategy :fixed_window, window: 3600, headers: true
-```
-
-After each response the count becomes `limit - remaining` and the window is placed so that it ends at the reported reset. `limit:` can be left out, since the API sends it. This keeps the local view right even when several processes share one API key. Pass a Hash to name different headers, and `reset: :seconds` when the API reports the reset as a countdown rather than a time:
-
-```ruby
-strategy :fixed_window, limit: 1000, window: 60, reset: :seconds,
-                        headers: { remaining: "RateLimit-Remaining", reset: "RateLimit-Reset" }
-```
-
-### Your own algorithm
-
-Subclass `Resteze::RateLimiter::Strategy` and implement `acquire(state, now)`: record the request in `state` and return `0` to admit it, or return the seconds until one could be admitted and record nothing. `state` is the limiter's hash, already under its lock; `now` is seconds since the epoch. Optionally implement `observe(state, response, now)` to learn from responses and `describe(state, now)` to answer `rate_limit`. Then pass the class instead of a name:
-
-```ruby
-module MyApi
-  class RateLimiter
-    strategy PerEndpointBudget, budgets: { "/exports" => 10, "/events" => 1000 }
-  end
-end
-```
 
 ## Responding to a 429
 

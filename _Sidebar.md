@@ -5,6 +5,11 @@
 - [[Non-REST APIs]]
 - [[Responses and Errors]]
 - [[Rate Limits]]
+  - [[Fixed Window Strategy]]
+  - [[Sliding Window Strategy]]
+  - [[Token Bucket Strategy]]
+  - [[Leaky Bucket Strategy]]
+  - [[Custom Strategies]]
 
 **In the repo**
 
