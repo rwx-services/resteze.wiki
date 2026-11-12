@@ -203,7 +203,8 @@ The default exists because most verb endpoints return ad hoc status payloads tha
 result = Braze::User.track(events: [...])
 result.message                    # => "success"
 result.events_processed           # => 2
-result.http_response.http_status  # => 200
+result.http_response.http_status  # => 201
+result.http_response.rate_limit   # => the X-RateLimit-* headers, see [[Responses and Errors]]
 
 class TrackResult < Object
   property :message
@@ -295,6 +296,19 @@ module Braze
     end
   end
 
+  # Braze reports some failures inside a 2xx body; see Responses and Errors
+  class Response
+    SUCCESS = %w[success queued].freeze
+
+    def self.body_error(response)
+      data = response.data
+      return unless data.is_a?(Hash)
+      return if SUCCESS.include?(data[:message]) && data[:errors].blank?
+
+      ApiError.from_response(response, data[:message] || "errors in response body")
+    end
+  end
+
   action_defaults id: :param
   action :retrieve, path: "details"
   action :list,     path: "list"
@@ -331,4 +345,4 @@ Braze::Campaign.destroy("abc")              # POST /campaigns/delete     { campa
 Braze::User.track(events: [...])            # POST /users/track
 ```
 
-Six module-level lines turn a verb-addressed API into something that reads exactly like the REST client. Everything the [[REST APIs]] page says about properties, lists, saving, deleting and errors applies unchanged.
+Six module-level lines turn a verb-addressed API into something that reads exactly like the REST client, and one `Response` override teaches it Braze's habit of reporting failures inside a 2xx. Everything the [[REST APIs]] page says about properties, lists, saving, deleting and errors applies unchanged; [[Responses and Errors]] covers the error hierarchy, `body_error`, rate limits and instrumentation in full.

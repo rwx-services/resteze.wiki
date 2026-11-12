@@ -36,7 +36,7 @@ end
 
 `include Resteze` is what creates `WidgetApi::Client`, `WidgetApi::ApiResource` and the rest (see [[Home]] for the full list). `configure` yields the module itself, so the settings are plain class-level accessors on `WidgetApi`.
 
-Resteze ships five settings: `api_base`, `open_timeout`, `read_timeout`, `logger` and `proxy`. Anything else your API needs, such as `api_key` above, you add with `attr_accessor` and it works the same way.
+Resteze ships six settings: `api_base`, `open_timeout`, `read_timeout`, `logger`, `proxy` and `rate_limit_headers`. Anything else your API needs, such as `api_key` above, you add with `attr_accessor` and it works the same way.
 
 ## 2. Authentication
 
@@ -52,7 +52,7 @@ module WidgetApi
 end
 ```
 
-Every request from every resource in `WidgetApi` now carries the header. Other options, such as a custom Faraday connection with retry middleware, are covered in `docs/API.md`.
+Every request from every resource in `WidgetApi` now carries the header. Other options, such as a custom Faraday connection with retry middleware, are covered in [[Responses and Errors]] and `docs/CONFIGURATION.md`.
 
 ## 3. A resource
 
@@ -130,29 +130,38 @@ A blank id raises `WidgetApi::InvalidRequestError` before any request is sent.
 
 ## 7. Errors
 
-The client runs Faraday's `raise_error` middleware, so any 4xx or 5xx response raises. Three statuses are re-raised as classes namespaced in your module, which means a rescue clause in your code never catches a 404 from some other API client in the same process:
+Any 4xx or 5xx response, and any connection failure, raises an error namespaced in your module. A rescue clause in your code never catches a failure from some other API client in the same process.
 
-| Status | Error |
+| What happened | Error |
 |---|---|
+| 400 | `WidgetApi::InvalidRequestError` |
+| 401, 403 | `WidgetApi::AuthenticationError` |
 | 404 | `WidgetApi::ResourceNotFound` |
 | 409 | `WidgetApi::ConflictError` |
 | 422 | `WidgetApi::UnprocessableEntityError` |
+| 429 | `WidgetApi::RateLimitError`, with `retry_after` |
+| Other 4xx, any 5xx | `WidgetApi::ApiError` |
+| Connection refused, timeout, SSL | `WidgetApi::ApiConnectionError` |
 
-Those three are subclasses of the matching Faraday error, so they carry Faraday's `response_status`, `response_body` and `response_headers`. Every other status, and connection-level failures, come through as Faraday's own classes: `Faraday::UnauthorizedError`, `Faraday::ServerError`, `Faraday::ConnectionFailed`, `Faraday::TimeoutError` and so on.
+All of them except the 404, 409 and 422 classes descend from `WidgetApi::Error`, so that one rescue is the catch-all. Those three subclass the matching Faraday error instead, for compatibility, and carry Faraday's `response_status`, `response_body` and `response_headers`. Every `WidgetApi::Error` carries `http_status`, `http_headers`, `http_body`, a parsed `json_body`, and the Faraday error as `cause`.
 
-Separately, `WidgetApi::InvalidRequestError` is raised client-side before any request is made, for example `retrieve` or `destroy` with a blank id. It descends from `WidgetApi::Error`, the base class for Resteze's own errors.
+`WidgetApi::InvalidRequestError` is also raised client-side before any request is made, for example `retrieve` or `destroy` with a blank id; its `http_status` is then `nil`.
 
 ```ruby
 begin
   WidgetApi::Widget.retrieve(999)
 rescue WidgetApi::ResourceNotFound
   # 404 from this API specifically
-rescue Faraday::ServerError => e
-  e.response_status   # => 503
-rescue WidgetApi::InvalidRequestError => e
-  e.param             # => "id"
+rescue WidgetApi::RateLimitError => e
+  sleep(e.retry_after || 1)
+  retry
+rescue WidgetApi::Error => e
+  e.http_status       # => 503
+  e.json_body         # => { error: "upstream unavailable" }
 end
 ```
+
+That is enough for a REST API that fails by status. APIs that report failures inside a 2xx body, rate-limit headers, and instrumentation are covered in [[Responses and Errors]].
 
 ## 8. Anything else
 
