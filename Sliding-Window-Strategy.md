@@ -42,4 +42,4 @@ The implementation keeps the time of each admitted request until it ages out (a 
 
 If the API documents a burst allowance and a sustained rate rather than a count per window, the [[Token Bucket Strategy]] models that directly.
 
-See [[Rate Limits]] for the limiter these strategies plug into, and [[Custom Strategies]] for writing one.
+See [[Rate Limits]] for the limiter these strategies plug into, and [[Custom Rate Limit Strategies]] for writing one.

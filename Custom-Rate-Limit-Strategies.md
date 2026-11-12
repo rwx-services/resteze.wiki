@@ -1,4 +1,4 @@
-# Custom Strategies
+# Custom Rate Limit Strategies
 
 When none of the built-in strategies ([[Fixed Window Strategy]], [[Sliding Window Strategy]], [[Token Bucket Strategy]], [[Leaky Bucket Strategy]]) describes how an API counts, write one. A strategy is a small, stateless object that the [[Rate Limits|RateLimiter]] calls under its lock; everything else, retrying, `on_wait:`, thread safety and `rate_limit` on responses and errors, works the same as with a built-in.
 

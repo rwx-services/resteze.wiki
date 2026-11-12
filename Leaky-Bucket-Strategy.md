@@ -46,4 +46,4 @@ Pick the leaky bucket when the API, or the service behind it, wants an even stre
 - The API documents a rate ("5 requests per second") and penalises bursts, or you have been asked to smooth your traffic.
 - You are feeding a downstream system that prefers steady load, regardless of what the API allows.
 
-See [[Rate Limits]] for the limiter these strategies plug into, and [[Custom Strategies]] for writing one.
+See [[Rate Limits]] for the limiter these strategies plug into, and [[Custom Rate Limit Strategies]] for writing one.

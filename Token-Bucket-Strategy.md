@@ -49,4 +49,4 @@ APIs rarely say "token bucket" outright. The signs are a burst allowance plus a 
 
 If the API wants a steady stream rather than bursts, the [[Leaky Bucket Strategy]] enforces the same long-run rate without them.
 
-See [[Rate Limits]] for the limiter these strategies plug into, and [[Custom Strategies]] for writing one.
+See [[Rate Limits]] for the limiter these strategies plug into, and [[Custom Rate Limit Strategies]] for writing one.

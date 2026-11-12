@@ -5,12 +5,17 @@
 - [[Non-REST APIs]]
 - [[Responses and Errors]]
 - [[Authentication]]
+  - [[API Key Strategy]]
+  - [[HTTP Basic Strategy]]
+  - [[Bearer Token Strategy]]
+  - [[Mutual TLS Strategy]]
+  - [[Custom Authentication Strategies]]
 - [[Rate Limits]]
   - [[Fixed Window Strategy]]
   - [[Sliding Window Strategy]]
   - [[Token Bucket Strategy]]
   - [[Leaky Bucket Strategy]]
-  - [[Custom Strategies]]
+  - [[Custom Rate Limit Strategies]]
 
 **In the repo**
 

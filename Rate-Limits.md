@@ -57,7 +57,7 @@ end
 | [[Token Bucket Strategy]] `:token_bucket` | `capacity:`, `refill_rate:` | Bursts up to the capacity, then paced at the refill rate |
 | [[Leaky Bucket Strategy]] `:leaky_bucket` | `capacity:`, `leak_rate:` | A steady outbound rate; bursts are smoothed, not allowed |
 
-When none of them describes how the API counts, write one: [[Custom Strategies]] has the contract and a complete example.
+When none of them describes how the API counts, write one: [[Custom Rate Limit Strategies]] has the contract and a complete example.
 
 With a strategy in place:
 

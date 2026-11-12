@@ -67,4 +67,4 @@ Header names are matched case-insensitively. A header whose value is not an inte
 
 Its weakness is the window edge: a client can make `limit` requests at the end of one window and `limit` more at the start of the next, so an API that enforces a *sliding* window may still answer 429 to a client that never exceeded a fixed one. When the API documents a trailing window, use the [[Sliding Window Strategy]].
 
-See [[Rate Limits]] for the limiter these strategies plug into, and [[Custom Strategies]] for writing one.
+See [[Rate Limits]] for the limiter these strategies plug into, and [[Custom Rate Limit Strategies]] for writing one.
