@@ -6,7 +6,7 @@ Available from Resteze 0.5.0. A resource that declares nothing behaves exactly a
 
 ## The problem it solves
 
-Plenty of APIs call themselves REST and are really verb-addressed. Braze is a good example:
+Plenty of APIs call themselves REST and are really verb-addressed. Here is a typical one:
 
 ```
 GET  /campaigns/list
@@ -16,7 +16,7 @@ POST /users/track                 { "events": [...] }
 POST /users/export/ids
 ```
 
-Same resources, same operations, but the id travels as a parameter and the operation is named in the path. Before 0.5.0 each of those meant overriding a path method or writing a `request` call by hand. With the DSL they are one line each, and the client still reads like a Resteze client: `Braze::Campaign.retrieve("abc")`, `Braze::Campaign.list`, `Braze::User.track(events: [...])`.
+Same resources, same operations, but the id travels as a parameter and the operation is named in the path. Before 0.5.0 each of those meant overriding a path method or writing a `request` call by hand. With the DSL they are one line each, and the client still reads like a Resteze client: `CampaignApi::Campaign.retrieve("abc")`, `CampaignApi::Campaign.list`, `CampaignApi::User.track(events: [...])`.
 
 ## Every operation is an action
 
@@ -37,7 +37,7 @@ Note the split between an action and the method that uses it. `create` and `upda
 ## Adding an action
 
 ```ruby
-module Braze
+module CampaignApi
   include Resteze
 
   class User < ApiResource
@@ -49,10 +49,10 @@ module Braze
   end
 end
 
-Braze::User.track(events: [{ external_id: "u1", name: "rented_movie" }])
+CampaignApi::User.track(events: [{ external_id: "u1", name: "rented_movie" }])
 # POST /users/track  with a JSON body
 
-Braze::User.export_ids(external_ids: ["u1"])
+CampaignApi::User.export_ids(external_ids: ["u1"])
 # POST /users/export/ids
 ```
 
@@ -74,7 +74,7 @@ Mistakes fail when the class loads, not when the method is first called: an unkn
 
 ```ruby
 action :send, method: :post               # ArgumentError: Object#send exists; pass as:
-action :send, method: :post, as: :deliver # Braze::Message.deliver(...)
+action :send, method: :post, as: :deliver # CampaignApi::Message.deliver(...)
 ```
 
 ## Collection and member actions
@@ -90,9 +90,9 @@ class Campaign < ApiResource
   action :duplicate,   method: :post, on: :member    # member
 end
 
-Braze::Campaign.data_series(length: 7)         # GET  /campaigns/data_series?length=7
+CampaignApi::Campaign.data_series(length: 7)         # GET  /campaigns/data_series?length=7
 campaign.duplicate(name: "copy")               # POST /campaigns/abc/duplicate
-Braze::Campaign.duplicate("abc", name: "copy") # same request
+CampaignApi::Campaign.duplicate("abc", name: "copy") # same request
 ```
 
 `id:` controls where the id goes:
@@ -102,7 +102,7 @@ Braze::Campaign.duplicate("abc", name: "copy") # same request
 | `:path` (default) | `POST /campaigns/abc/duplicate` |
 | `:param` | `POST /campaigns/duplicate` with `campaign_id: "abc"` merged into the body |
 
-A param you pass with the same key as `id_param` wins over the merged id. Calling a member action on a record with a blank id raises `Braze::InvalidRequestError` before any request is made.
+A param you pass with the same key as `id_param` wins over the merged id. Calling a member action on a record with a blank id raises `CampaignApi::InvalidRequestError` before any request is made.
 
 ## Re-routing the built-ins
 
@@ -123,8 +123,8 @@ class ContentBlock < ApiResource
   action :destroy,  path: "delete", method: :post, id: :param
 end
 
-Braze::ContentBlock.retrieve("cb1")   # GET  /content_blocks/info?content_block_id=cb1
-Braze::ContentBlock.list              # GET  /content_blocks/list
+CampaignApi::ContentBlock.retrieve("cb1")   # GET  /content_blocks/info?content_block_id=cb1
+CampaignApi::ContentBlock.list              # GET  /content_blocks/list
 block.save                            # POST /content_blocks/update with content_block_id in the body
 block.destroy                         # POST /content_blocks/delete with content_block_id in the body
 ```
@@ -138,7 +138,7 @@ Why `destroy` is a built-in rather than something you declare yourself: a custom
 When the whole API follows one convention, say it once on the module:
 
 ```ruby
-module Braze
+module CampaignApi
   include Resteze
 
   action_defaults id: :param          # every member action carries the id as a param
@@ -154,8 +154,8 @@ class Campaign < ApiResource
   property :id
 end
 
-Braze::Campaign.retrieve("abc")   # GET /campaigns/details?campaign_id=abc
-Braze::Campaign.list              # GET /campaigns/list
+CampaignApi::Campaign.retrieve("abc")   # GET /campaigns/details?campaign_id=abc
+CampaignApi::Campaign.list              # GET /campaigns/list
 
 class ContentBlock < ApiResource
   action :retrieve, path: "info"  # the one outlier
@@ -165,7 +165,7 @@ end
 `action_defaults` accepts `method:`, `id:` and `id_param:`. A module-level declaration of a *custom* name only supplies defaults; it does not generate a method on any resource. A resource that wants the action declares it, with or without further options:
 
 ```ruby
-module Braze
+module CampaignApi
   action :export, method: :post
 end
 
@@ -192,19 +192,19 @@ Subclasses inherit every action of their parent and can override single options.
 
 | `returns:` | Result |
 |---|---|
-| omitted | `Braze::Result`, a dot-accessible Mash of the response body |
+| omitted | `CampaignApi::Result`, a dot-accessible Mash of the response body |
 | `:self` | one resource built from a Hash body, or an Array of resources from an Array body |
-| `:list` | a `Braze::ListObject` using the resource's `list_key` |
+| `:list` | a `CampaignApi::ListObject` using the resource's `list_key` |
 | an `Object` subclass | as `:self`, with that class |
 
 The default exists because most verb endpoints return ad hoc status payloads that are not resources. `Result` never raises on body shape: a 204, an empty body, or a non-JSON body all yield an empty `Result`, and the full response is always at `result.http_response`.
 
 ```ruby
-result = Braze::User.track(events: [...])
+result = CampaignApi::User.track(events: [...])
 result.message                    # => "success"
 result.events_processed           # => 2
 result.http_response.http_status  # => 201
-result.http_response.rate_limit   # => Braze.rate_limiter's view of the quota, see [[Rate Limits]]
+result.http_response.rate_limit   # => CampaignApi.rate_limiter's view of the quota, see [[Rate Limits]]
 
 class TrackResult < Object
   property :message
@@ -227,7 +227,7 @@ class User < ApiResource
   action :track, method: :post
 
   def self.action_params(name, params)
-    params.merge(app_group_id: Braze.app_group_id)
+    params.merge(app_group_id: CampaignApi.app_group_id)
   end
 
   def self.action_headers(name, params)
@@ -241,17 +241,17 @@ The built-ins expose their routed paths as overridable methods too: `retrieve_re
 ## Introspection and testing
 
 ```ruby
-Braze::Campaign.actions                               # => { retrieve: #<Resteze::Action>, list: ..., ... }
-Braze::Campaign.actions.fetch(:retrieve).path_for("abc") # => "/campaigns/details"
-Braze::Campaign.actions.fetch(:duplicate).to_h
+CampaignApi::Campaign.actions                               # => { retrieve: #<Resteze::Action>, list: ..., ... }
+CampaignApi::Campaign.actions.fetch(:retrieve).path_for("abc") # => "/campaigns/details"
+CampaignApi::Campaign.actions.fetch(:duplicate).to_h
 ```
 
 The Minitest and RSpec testing helpers gain `has_action`, which asserts an action is declared and checks any options you pass. `path:` is compared against the fully routed path, using the id `"ID"` for member actions:
 
 ```ruby
-describe Braze::Campaign do
+describe CampaignApi::Campaign do
   include Resteze::Testing::Minitest::Object
-  subject { Braze::Campaign }
+  subject { CampaignApi::Campaign }
 
   it "routes its actions" do
     has_action :data_series, method: :get, on: :collection, path: "/campaigns/data_series"
@@ -273,12 +273,12 @@ class User < ApiResource
 end
 ```
 
-## A complete Braze-shaped client
+## A complete verb-addressed client
 
 ```ruby
 require "resteze"
 
-module Braze
+module CampaignApi
   include Resteze
 
   class << self
@@ -286,17 +286,17 @@ module Braze
   end
 
   configure do |config|
-    config.api_base = "https://rest.iad-01.braze.com/"
-    config.api_key  = ENV.fetch("BRAZE_API_KEY")
+    config.api_base = "https://api.campaigns.example/"
+    config.api_key  = ENV.fetch("CAMPAIGN_API_KEY")
   end
 
   class Client
     def request_headers
-      super.merge("Authorization" => "Bearer #{Braze.api_key}")
+      super.merge("Authorization" => "Bearer #{CampaignApi.api_key}")
     end
   end
 
-  # Braze reports some failures inside a 2xx body; see Responses and Errors
+  # This API reports some failures inside a 2xx body; see Responses and Errors
   class Response
     SUCCESS = %w[success queued].freeze
 
@@ -309,7 +309,7 @@ module Braze
     end
   end
 
-  # Braze counts in fixed windows and reports them in X-RateLimit-* headers; see Rate Limits
+  # It counts in fixed windows and reports them in X-RateLimit-* headers; see Rate Limits
   class RateLimiter
     strategy :fixed_window, window: 3600, headers: true
 
@@ -346,12 +346,12 @@ module Braze
   end
 end
 
-Braze::Campaign.retrieve("abc")             # GET  /campaigns/details?campaign_id=abc
-Braze::Campaign.list                        # GET  /campaigns/list
-Braze::Campaign.data_series(length: 7)      # GET  /campaigns/data_series?length=7
-Braze::Campaign.duplicate("abc", name: "x") # POST /campaigns/duplicate  { campaign_id: "abc", name: "x" }
-Braze::Campaign.destroy("abc")              # POST /campaigns/delete     { campaign_id: "abc" }
-Braze::User.track(events: [...])            # POST /users/track
+CampaignApi::Campaign.retrieve("abc")             # GET  /campaigns/details?campaign_id=abc
+CampaignApi::Campaign.list                        # GET  /campaigns/list
+CampaignApi::Campaign.data_series(length: 7)      # GET  /campaigns/data_series?length=7
+CampaignApi::Campaign.duplicate("abc", name: "x") # POST /campaigns/duplicate  { campaign_id: "abc", name: "x" }
+CampaignApi::Campaign.destroy("abc")              # POST /campaigns/delete     { campaign_id: "abc" }
+CampaignApi::User.track(events: [...])            # POST /users/track
 ```
 
-Six module-level lines turn a verb-addressed API into something that reads exactly like the REST client; a `Response` override teaches it Braze's habit of reporting failures inside a 2xx, and a `RateLimiter` tells it how Braze counts and when to retry. Everything the [[REST APIs]] page says about properties, lists, saving, deleting and errors applies unchanged; [[Responses and Errors]] covers the error hierarchy, `body_error` and instrumentation, and [[Rate Limits]] the limiter.
+Six module-level lines turn a verb-addressed API into something that reads exactly like the REST client; a `Response` override teaches it this API's habit of reporting failures inside a 2xx, and a `RateLimiter` tells it how the API counts and when to retry. Everything the [[REST APIs]] page says about properties, lists, saving, deleting and errors applies unchanged; [[Responses and Errors]] covers the error hierarchy, `body_error` and instrumentation, and [[Rate Limits]] the limiter.

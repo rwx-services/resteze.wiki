@@ -1,6 +1,6 @@
 # Rate Limits
 
-Every API rate-limits differently. Braze and JD Power count requests in fixed windows and report the count in `X-RateLimit-*` headers. Others refill a token bucket, drain a leaky bucket, or count a sliding window, and say nothing until a 429. Some put the quota in the body, some signal a secondary limit with a 403, and many set different limits per endpoint. Resteze does not try to know any of this. Each client gets one object, its `RateLimiter`, through which it describes the API's mechanics, and the client consults that object at fixed points in every request.
+Every API rate-limits differently. Some count requests in fixed windows and report the count in `X-RateLimit-*` headers. Others refill a token bucket, drain a leaky bucket, or count a sliding window, and say nothing until a 429. Some put the quota in the body, some signal a secondary limit with a 403, and many set different limits per endpoint. Resteze does not try to know any of this. Each client gets one object, its `RateLimiter`, through which it describes the API's mechanics, and the client consults that object at fixed points in every request.
 
 ## What Resteze does on its own
 
@@ -32,7 +32,7 @@ When `retry?` says yes, the client waits `retry_after` seconds and sends the req
 The four common algorithms are built in. Choose one with `strategy` in your module's `RateLimiter`:
 
 ```ruby
-module Braze
+module CampaignApi
   class RateLimiter
     strategy :fixed_window, limit: 250_000, window: 3600, headers: true
   end
@@ -53,7 +53,7 @@ With a strategy in place:
 
 ### Fixed windows that follow the API
 
-Braze and JD Power tell you where you stand on every response. `headers: true` makes the fixed window follow those headers instead of trusting its own count:
+Some APIs tell you where you stand on every response. `headers: true` makes the fixed window follow those headers instead of trusting its own count:
 
 ```ruby
 strategy :fixed_window, window: 3600, headers: true
@@ -83,7 +83,7 @@ end
 A strategy keeps you under the limit. `retry?` and `retry_after` decide what happens when the API still says no, and they work with or without a strategy:
 
 ```ruby
-module Braze
+module CampaignApi
   class RateLimiter
     strategy :fixed_window, limit: 250_000, window: 3600, headers: true
 
@@ -111,7 +111,7 @@ By default a strategy makes `before_request` sleep in the calling thread until t
 `on_wait: :raise` makes the limiter raise `MyApi::RateLimitError` instead of waiting. The error carries the computed wait in `retry_after` and has no `http_status`, because nothing was sent. It is a refusal rather than a failed attempt, so it never goes through `retry?`; the client raises it straight away.
 
 ```ruby
-module Braze
+module CampaignApi
   class RateLimiter
     strategy :fixed_window, limit: 250_000, window: 3600, headers: true, on_wait: :raise
   end
@@ -131,21 +131,21 @@ class TrackEventsJob
   end
 
   def perform(events)
-    Braze::User.track(events:)
+    CampaignApi::User.track(events:)
   end
 end
 ```
 
 Why the job and not the limiter does the re-enqueueing: the limiter sees an HTTP request, not the unit of work. It cannot know the job class or its arguments, so it signals with an exception and leaves the rescheduling to the code that can. If you prefer to re-enqueue explicitly, rescue the error in `perform` and call `perform_in(e.retry_after || 60, events)`.
 
-`on_wait:` is also a constructor argument, `Braze::RateLimiter.new(on_wait: :raise)`, and `RateLimitError.new(message, retry_after: seconds)` builds such an error by hand from your own `before_request` override.
+`on_wait:` is also a constructor argument, `CampaignApi::RateLimiter.new(on_wait: :raise)`, and `RateLimitError.new(message, retry_after: seconds)` builds such an error by hand from your own `before_request` override.
 
 ## Overriding the lifecycle
 
 Any of the five methods can be overridden. Call `super` to keep the strategy's part. The one rule is that state goes in the limiter's hash, never in instance variables: `state` returns a snapshot, `update_state` merges values, and `synchronize { |state| ... }` yields the live hash for a read-modify-write sequence. All three take the lock for you and are safe to nest, so a subclass is thread-safe without doing anything about threads.
 
 ```ruby
-module Braze
+module CampaignApi
   class RateLimiter
     strategy :fixed_window, limit: 250_000, window: 3600, headers: true
 
@@ -191,7 +191,7 @@ A status-level signal, such as GitHub's 403 for secondary limits, is a Faraday m
 `MyApi.rate_limiter` is built once from `MyApi::RateLimiter`. Assign something else when a test wants a fresh one, or when the limiter needs constructor arguments:
 
 ```ruby
-Braze.rate_limiter = Braze::RateLimiter.new(clock: -> { Time.now.to_f }, sleeper: ->(s) { sleep(s) })
+CampaignApi.rate_limiter = CampaignApi::RateLimiter.new(clock: -> { Time.now.to_f }, sleeper: ->(s) { sleep(s) })
 ```
 
 The `clock` and `sleeper` arguments exist for exactly that reason: tests inject a fake clock whose "sleeps" advance time instead of waiting, which is how the gem's own strategy tests run in milliseconds.
