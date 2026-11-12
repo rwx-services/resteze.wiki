@@ -104,6 +104,42 @@ end
 
 Whether to retry at all depends on the endpoint. A `GET` can always be retried; a `POST` only when the API promises that a 429 means "not processed". If that differs per endpoint, `retry?` can look at `error.response[:request]` for the method and path, or `before_request` can record them in state.
 
+## Waiting without blocking a thread
+
+By default a strategy makes `before_request` sleep in the calling thread until the request fits. That is right for a request/response cycle that has nothing else to do, and other threads are never blocked because the wait happens outside the lock. A background job is different: it would rather hand its worker thread back and run again later.
+
+`on_wait: :raise` makes the limiter raise `MyApi::RateLimitError` instead of waiting. The error carries the computed wait in `retry_after` and has no `http_status`, because nothing was sent. It is a refusal rather than a failed attempt, so it never goes through `retry?`; the client raises it straight away.
+
+```ruby
+module Braze
+  class RateLimiter
+    strategy :fixed_window, limit: 250_000, window: 3600, headers: true, on_wait: :raise
+  end
+end
+```
+
+With Sidekiq, let its retry mechanism do the rescheduling and read the wait off the error. Leave `retry?` at its default of `false` so a real 429 raises too, and both cases land in the same place:
+
+```ruby
+class TrackEventsJob
+  include Sidekiq::Job
+
+  sidekiq_options retry: 10
+
+  sidekiq_retry_in do |_count, exception|
+    exception.respond_to?(:retry_after) ? (exception.retry_after || 60) : :default
+  end
+
+  def perform(events)
+    Braze::User.track(events:)
+  end
+end
+```
+
+Why the job and not the limiter does the re-enqueueing: the limiter sees an HTTP request, not the unit of work. It cannot know the job class or its arguments, so it signals with an exception and leaves the rescheduling to the code that can. If you prefer to re-enqueue explicitly, rescue the error in `perform` and call `perform_in(e.retry_after || 60, events)`.
+
+`on_wait:` is also a constructor argument, `Braze::RateLimiter.new(on_wait: :raise)`, and `RateLimitError.new(message, retry_after: seconds)` builds such an error by hand from your own `before_request` override.
+
 ## Overriding the lifecycle
 
 Any of the five methods can be overridden. Call `super` to keep the strategy's part. The one rule is that state goes in the limiter's hash, never in instance variables: `state` returns a snapshot, `update_state` merges values, and `synchronize { |state| ... }` yields the live hash for a read-modify-write sequence. All three take the lock for you and are safe to nest, so a subclass is thread-safe without doing anything about threads.
@@ -168,4 +204,5 @@ For a new client, answer these in order:
 2. **Does it say nothing until a 429?** Skip the strategy. Override `retry?` with a small attempt cap and let `retry_after` read `Retry-After`.
 3. **How does it say how long to wait?** `Retry-After`: nothing to do. Another header or the body: override `retry_after`.
 4. **Is a 429 the only signal?** No: raise `RateLimitError` from `body_error` or a middleware.
-5. **Do some endpoints need special treatment?** Override `before_request` or `retry?` and branch on the path.
+5. **Will the client run inside background jobs?** Add `on_wait: :raise` and let the job system reschedule from `retry_after`.
+6. **Do some endpoints need special treatment?** Override `before_request` or `retry?` and branch on the path.
