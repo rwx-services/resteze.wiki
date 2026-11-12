@@ -290,9 +290,7 @@ module CampaignApi
     config.api_key  = ENV.fetch("CAMPAIGN_API_KEY")
   end
 
-  class Authenticator
-    strategy :bearer, token: -> { CampaignApi.api_key }
-  end
+  authenticate_with :bearer, token: -> { CampaignApi.api_key }
 
   # This API reports some failures inside a 2xx body; see Responses and Errors
   class Response

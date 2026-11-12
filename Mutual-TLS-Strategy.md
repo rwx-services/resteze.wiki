@@ -6,9 +6,7 @@ The client proves who it is with a certificate when the TLS connection is made, 
 module WidgetApi
   include Resteze
 
-  class Authenticator
-    strategy :mtls, cert: "config/certs/widget-client.pem", key: "config/certs/widget-client-key.pem"
-  end
+  authenticate_with :mtls, cert: "config/certs/widget-client.pem", key: "config/certs/widget-client-key.pem"
 end
 ```
 
@@ -36,10 +34,8 @@ module WidgetApi
     attr_accessor :client_cert, :client_key, :client_key_passphrase
   end
 
-  class Authenticator
-    strategy :mtls, cert: -> { WidgetApi.client_cert }, key: -> { WidgetApi.client_key },
-                    passphrase: -> { WidgetApi.client_key_passphrase }
-  end
+  authenticate_with :mtls, cert: -> { WidgetApi.client_cert }, key: -> { WidgetApi.client_key },
+                           passphrase: -> { WidgetApi.client_key_passphrase }
 end
 
 WidgetApi.configure do |config|
@@ -56,10 +52,8 @@ A `cert:` or `key:` that resolves to `nil` raises an `ArgumentError` naming the 
 Mutual TLS identifies the client; many APIs still want a per-request credential on top. Add the second strategy and both apply:
 
 ```ruby
-class Authenticator
-  strategy :mtls,    cert: "config/certs/client.pem", key: "config/certs/client-key.pem"
-  strategy :api_key, value: -> { WidgetApi.api_key }
-end
+authenticate_with :mtls,    cert: "config/certs/client.pem", key: "config/certs/client-key.pem"
+authenticate_with :api_key, value: -> { WidgetApi.api_key }
 ```
 
 ## If you override `default_connection`

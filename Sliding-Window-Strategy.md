@@ -4,9 +4,7 @@ At most `limit` requests in any trailing `window` of seconds, measured from the 
 
 ```ruby
 module CampaignApi
-  class RateLimiter
-    strategy :sliding_window, limit: 100, window: 60
-  end
+  rate_limit_with :sliding_window, limit: 100, window: 60
 end
 ```
 

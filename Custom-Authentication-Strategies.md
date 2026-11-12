@@ -17,7 +17,7 @@ Two rules keep it correct under concurrency:
 - **Mutable state goes in `state`, never in instance variables.** The strategy instance is shared by every thread; `state` is the authenticator's hash, already under its lock when your code runs. It is also shared by every strategy on the authenticator, so prefix your keys with the scheme's name.
 - **`apply` and `refresh?` run under the lock.** When a credential expires and ten threads get 401s at once, the first to reach `refresh?` renews it and the rest find the new one already in `state`. That is the whole reason the lock is there; do not spawn work outside it to "speed things up".
 
-Options after the class in `strategy MyScheme, **options` go to your constructor. Call `super()` in it. The `resolve` helper turns a value-or-callable option into its value, and `resolve!` does the same but raises a clear `ArgumentError` on `nil`.
+Options after the class in `authenticate_with MyScheme, **options` go to your constructor. Call `super()` in it. The `resolve` helper turns a value-or-callable option into its value, and `resolve!` does the same but raises a clear `ArgumentError` on `nil`.
 
 ## A complete example: session tokens from a login endpoint
 
@@ -60,10 +60,8 @@ module WidgetApi
     attr_accessor :username, :password
   end
 
-  class Authenticator
-    strategy SessionToken, login_url: "https://api.widgets.example/login",
-                           username: -> { WidgetApi.username }, password: -> { WidgetApi.password }
-  end
+  authenticate_with SessionToken, login_url: "https://api.widgets.example/login",
+                                  username: -> { WidgetApi.username }, password: -> { WidgetApi.password }
 end
 
 WidgetApi.configure do |config|

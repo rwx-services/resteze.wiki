@@ -4,9 +4,7 @@ A bucket that holds up to `capacity` units and drains continuously at `leak_rate
 
 ```ruby
 module CampaignApi
-  class RateLimiter
-    strategy :leaky_bucket, capacity: 10, leak_rate: 5
-  end
+  rate_limit_with :leaky_bucket, capacity: 10, leak_rate: 5
 end
 ```
 

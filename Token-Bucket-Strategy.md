@@ -4,9 +4,7 @@ A bucket holds up to `capacity` tokens and is refilled continuously at `refill_r
 
 ```ruby
 module CampaignApi
-  class RateLimiter
-    strategy :token_bucket, capacity: 20, refill_rate: 5
-  end
+  rate_limit_with :token_bucket, capacity: 20, refill_rate: 5
 end
 ```
 

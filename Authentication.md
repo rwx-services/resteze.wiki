@@ -2,7 +2,7 @@
 
 Almost every API wants a credential on every request, and the ways they want it are few: a key in a header or query parameter, a username and password, a bearer token, or a client certificate presented when the connection is made. Writing that into each client by hand means the same `request_headers` override everywhere, and nowhere to put the two things that differ between schemes: what happens at connection time, and what to do when the API answers 401.
 
-Resteze gives each client module an `Authenticator`. You name the scheme and hand it the credential, and the client applies it on every request. Schemes are implementations of one base class, so a scheme Resteze does not ship is a small subclass of the same thing.
+Resteze gives each client module an `Authenticator`. One line on the module, `authenticate_with`, names the scheme and hands it the credential, and the client applies it on every request. Schemes are implementations of one base class, so a scheme Resteze does not ship is a small subclass of the same thing. You only open `MyApi::Authenticator` itself to override how it behaves.
 
 ## Choosing a scheme
 
@@ -16,9 +16,7 @@ module WidgetApi
     attr_accessor :api_key
   end
 
-  class Authenticator
-    strategy :api_key, header: "X-Api-Key", value: -> { WidgetApi.api_key }
-  end
+  authenticate_with :api_key, header: "X-Api-Key", value: -> { WidgetApi.api_key }
 end
 
 # config/initializers/widget_api.rb
@@ -46,10 +44,8 @@ Every credential option takes a value or something callable. The callable normal
 Schemes combine. An API that wants a client certificate and an API key is two lines:
 
 ```ruby
-class Authenticator
-  strategy :mtls,    cert: "config/client.pem", key: "config/client-key.pem"
-  strategy :api_key, value: -> { WidgetApi.api_key }
-end
+authenticate_with :mtls,    cert: "config/client.pem", key: "config/client-key.pem"
+authenticate_with :api_key, value: -> { WidgetApi.api_key }
 ```
 
 ## What happens on a request

@@ -40,13 +40,11 @@ When `retry?` says yes, the client waits `retry_after` seconds and sends the req
 
 ## Picking a strategy
 
-The four common algorithms are built in. Choose one with `strategy` in your module's `RateLimiter`; each has its own page with options, a worked timeline, and advice on when it fits:
+The four common algorithms are built in. Choose one with `rate_limit_with` on the module (or `strategy` inside `class RateLimiter`, when you are reopening it anyway to override `retry?` and the rest); each has its own page with options, a worked timeline, and advice on when it fits:
 
 ```ruby
 module CampaignApi
-  class RateLimiter
-    strategy :fixed_window, limit: 250_000, window: 3600, headers: true
-  end
+  rate_limit_with :fixed_window, limit: 250_000, window: 3600, headers: true
 end
 ```
 
@@ -98,9 +96,7 @@ By default a strategy makes `before_request` sleep in the calling thread until t
 
 ```ruby
 module CampaignApi
-  class RateLimiter
-    strategy :fixed_window, limit: 250_000, window: 3600, headers: true, on_wait: :raise
-  end
+  rate_limit_with :fixed_window, limit: 250_000, window: 3600, headers: true, on_wait: :raise
 end
 ```
 
@@ -128,7 +124,7 @@ Why the job and not the limiter does the re-enqueueing: the limiter sees an HTTP
 
 ### Bounding every wait
 
-Every wait the limiter honours, whether a strategy's or a retry's, is clamped to `max_wait` seconds, one hour by default. That is what stands between your worker threads and a server that sends `Retry-After: 99999999` or a reset header a year out, by mistake or otherwise: the thread waits at most `max_wait`, and a non-finite value can never reach `sleep`. Set it next to `on_wait:` in `strategy`, or in the constructor, to whatever your workload can tolerate:
+Every wait the limiter honours, whether a strategy's or a retry's, is clamped to `max_wait` seconds, one hour by default. That is what stands between your worker threads and a server that sends `Retry-After: 99999999` or a reset header a year out, by mistake or otherwise: the thread waits at most `max_wait`, and a non-finite value can never reach `sleep`. Set it next to `on_wait:` in `rate_limit_with`, or in the constructor, to whatever your workload can tolerate:
 
 ```ruby
 strategy :fixed_window, limit: 1000, window: 60, max_wait: 120

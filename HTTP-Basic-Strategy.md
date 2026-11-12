@@ -10,9 +10,7 @@ module WidgetApi
     attr_accessor :username, :password
   end
 
-  class Authenticator
-    strategy :basic, username: -> { WidgetApi.username }, password: -> { WidgetApi.password }
-  end
+  authenticate_with :basic, username: -> { WidgetApi.username }, password: -> { WidgetApi.password }
 end
 
 WidgetApi.configure do |config|

@@ -4,9 +4,7 @@ At most `limit` requests in each `window` of seconds. Windows are consecutive an
 
 ```ruby
 module CampaignApi
-  class RateLimiter
-    strategy :fixed_window, limit: 100, window: 60
-  end
+  rate_limit_with :fixed_window, limit: 100, window: 60
 end
 ```
 

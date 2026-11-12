@@ -10,9 +10,7 @@ module WidgetApi
     attr_accessor :api_key
   end
 
-  class Authenticator
-    strategy :api_key, header: "X-Api-Key", value: -> { WidgetApi.api_key }
-  end
+  authenticate_with :api_key, header: "X-Api-Key", value: -> { WidgetApi.api_key }
 end
 
 WidgetApi.configure do |config|

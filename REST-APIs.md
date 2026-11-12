@@ -44,9 +44,7 @@ Name the scheme and hand it the credential in the module's `Authenticator`:
 
 ```ruby
 module WidgetApi
-  class Authenticator
-    strategy :bearer, token: -> { WidgetApi.api_key }
-  end
+  authenticate_with :bearer, token: -> { WidgetApi.api_key }
 end
 ```
 
@@ -195,9 +193,7 @@ module WidgetApi
     config.logger   = Logger.new(nil)
   end
 
-  class Authenticator
-    strategy :bearer, token: -> { WidgetApi.api_key }
-  end
+  authenticate_with :bearer, token: -> { WidgetApi.api_key }
 
   class Widget < ApiResource
     include List

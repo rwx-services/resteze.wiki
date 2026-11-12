@@ -66,9 +66,7 @@ module CampaignApi
     end
   end
 
-  class RateLimiter
-    strategy DailyQuota, limit: 10_000
-  end
+  rate_limit_with DailyQuota, limit: 10_000
 end
 ```
 

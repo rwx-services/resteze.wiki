@@ -10,9 +10,7 @@ module WidgetApi
     attr_accessor :api_key
   end
 
-  class Authenticator
-    strategy :bearer, token: -> { WidgetApi.api_key }
-  end
+  authenticate_with :bearer, token: -> { WidgetApi.api_key }
 end
 
 WidgetApi.configure do |config|
