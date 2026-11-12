@@ -40,19 +40,17 @@ Resteze ships five settings: `api_base`, `open_timeout`, `read_timeout`, `logger
 
 ## 2. Authentication
 
-The client builds its request headers in one overridable method. Reopen the client your module got and merge in whatever the API wants:
+Name the scheme and hand it the credential in the module's `Authenticator`:
 
 ```ruby
 module WidgetApi
-  class Client
-    def request_headers
-      super.merge("Authorization" => "Bearer #{WidgetApi.api_key}")
-    end
+  class Authenticator
+    strategy :bearer, token: -> { WidgetApi.api_key }
   end
 end
 ```
 
-Every request from every resource in `WidgetApi` now carries the header. Other options, such as a custom Faraday connection with retry middleware, are covered in [[Responses and Errors]] and `docs/CONFIGURATION.md`.
+Every request from every resource in `WidgetApi` now carries `Authorization: Bearer …`. `:api_key` (header or query parameter), `:basic` and `:mtls` are the other built-ins, schemes combine, and a scheme Resteze does not ship is a small subclass; [[Authentication]] covers all of it. The credential is a callable so it is read on each request, which is what lets a rotated key take effect without a restart.
 
 ## 3. A resource
 
@@ -197,10 +195,8 @@ module WidgetApi
     config.logger   = Logger.new(nil)
   end
 
-  class Client
-    def request_headers
-      super.merge("Authorization" => "Bearer #{WidgetApi.api_key}")
-    end
+  class Authenticator
+    strategy :bearer, token: -> { WidgetApi.api_key }
   end
 
   class Widget < ApiResource

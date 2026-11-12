@@ -290,10 +290,8 @@ module CampaignApi
     config.api_key  = ENV.fetch("CAMPAIGN_API_KEY")
   end
 
-  class Client
-    def request_headers
-      super.merge("Authorization" => "Bearer #{CampaignApi.api_key}")
-    end
+  class Authenticator
+    strategy :bearer, token: -> { CampaignApi.api_key }
   end
 
   # This API reports some failures inside a 2xx body; see Responses and Errors

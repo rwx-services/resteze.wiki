@@ -4,6 +4,7 @@
 - [[REST APIs]]
 - [[Non-REST APIs]]
 - [[Responses and Errors]]
+- [[Authentication]]
 - [[Rate Limits]]
   - [[Fixed Window Strategy]]
   - [[Sliding Window Strategy]]
