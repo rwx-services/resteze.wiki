@@ -1,6 +1,6 @@
 # Actions DSL
 
-The [[Happy Path]] page showed `retrieve`, `list` and `save` producing `GET /widgets/42`, `GET /widgets` and `POST /widgets` with nothing declared. This page explains the layer that decided those routes, and how to use it when an API does not look like that.
+The [[Happy Path]] page showed `retrieve`, `list`, `save` and `destroy` producing `GET /widgets/42`, `GET /widgets`, `POST /widgets` and `DELETE /widgets/42` with nothing declared. This page explains the layer that decided those routes, and how to use it when an API does not look like that.
 
 Available from Resteze 0.5.0. A resource that declares nothing behaves exactly as it did in 0.4.0.
 
@@ -20,7 +20,7 @@ Same resources, same operations, but the id travels as a parameter and the opera
 
 ## Every operation is an action
 
-An **action** is a named route on a resource: an HTTP method, a scope (collection or member), a path segment, where the id goes, and what the call returns. Four actions are built in and pre-registered with REST defaults on every `ApiResource`:
+An **action** is a named route on a resource: an HTTP method, a scope (collection or member), a path segment, where the id goes, and what the call returns. Five actions are built in and pre-registered with REST defaults on every `ApiResource`:
 
 | Action | Method | Scope | Route | Used by |
 |---|---|---|---|---|
@@ -28,8 +28,11 @@ An **action** is a named route on a resource: an HTTP method, a scope (collectio
 | `list` | GET | collection | `/widgets` | `Widget.list` |
 | `create` | POST | collection | `/widgets` | `widget.save` when the record has no id |
 | `update` | PUT | member | `/widgets/:id` | `widget.save` when the record has an id |
+| `destroy` | DELETE | member | `/widgets/:id` | `widget.destroy`, `Widget.destroy(id)` |
 
-Note the split between an action and the method that uses it. `create` and `update` are routes, not methods; `save` is the method, and it picks one of the two routes by whether the record is persisted. `retrieve`, `list` and `save` look up their action and use its route. That is all the Happy Path was doing. These four names are **reserved**: declaring one changes its route but never generates a new method, so the existing `retrieve`, `list` and `save` keep their bodies and their behavior and only pick up the new path.
+Note the split between an action and the method that uses it. `create` and `update` are routes, not methods; `save` is the method, and it picks one of the two routes by whether the record is persisted. `retrieve`, `list`, `save` and `destroy` look up their action and use its route. That is all the Happy Path was doing. These five names are **reserved**: declaring one changes its route but never generates a new method, so the existing `retrieve`, `list`, `save` and `destroy` keep their bodies and their behavior and only pick up the new path.
+
+`list`, `save` and `destroy` are also opt-in through the `List`, `Save` and `Destroy` mixins. The action is always registered; the mixin is what adds the method. Declaring `action :destroy` on a resource without `include Destroy` sets the route and nothing else.
 
 ## Adding an action
 
@@ -109,6 +112,7 @@ This is the part that makes a verb-addressed API feel like a REST one. Redeclare
 class ContentBlock < ApiResource
   include List
   include Save
+  include Destroy
 
   property :id
 
@@ -116,14 +120,18 @@ class ContentBlock < ApiResource
   action :list,     path: "list"                 # GET  /content_blocks/list
   action :create,   path: "create"               # POST /content_blocks/create
   action :update,   path: "update", method: :post, id: :param
+  action :destroy,  path: "delete", method: :post, id: :param
 end
 
 Braze::ContentBlock.retrieve("cb1")   # GET  /content_blocks/info?content_block_id=cb1
 Braze::ContentBlock.list              # GET  /content_blocks/list
 block.save                            # POST /content_blocks/update with content_block_id in the body
+block.destroy                         # POST /content_blocks/delete with content_block_id in the body
 ```
 
-No new methods. `retrieve`, `list` and `save` are the same methods from the Happy Path with a different route underneath.
+No new methods. `retrieve`, `list`, `save` and `destroy` are the same methods from the Happy Path with a different route underneath.
+
+Why `destroy` is a built-in rather than something you declare yourself: a custom `action :destroy, method: :delete, on: :member` would route to `/widgets/42/destroy` unless you remembered `path: nil`, and the name `delete` is rejected at load time because every resource already has `Hash#delete`. The built-in sidesteps both.
 
 ## API-wide defaults
 
@@ -172,7 +180,7 @@ Routing options are resolved when an action is *used*, not when it is declared, 
 
 An action's options are merged lowest priority first:
 
-1. The REST built-in defaults, for the four reserved names.
+1. The REST built-in defaults, for the five reserved names.
 2. The module's `action_defaults`.
 3. The module's `action` declaration for that name.
 4. Each ancestor resource class's declaration, farthest first.
@@ -227,7 +235,7 @@ class User < ApiResource
 end
 ```
 
-The built-ins expose their routed paths as overridable methods too: `retrieve_resource_path` and `save_resource_path` on the instance, `list_resource_path(params)` on the class. The instance method `resource_path` is unchanged and still means "this record's REST path", so hand-rolled requests built on it keep working even when `retrieve` has been re-routed.
+The built-ins expose their routed paths as overridable methods too: `retrieve_resource_path`, `save_resource_path` and `destroy_resource_path` on the instance, `list_resource_path(params)` on the class. `destroy` also has `destroy_params` and `destroy_headers`, the latter falling back to `retrieve_headers` when you define one. The instance method `resource_path` is unchanged and still means "this record's REST path", so hand-rolled requests built on it keep working even when `retrieve` has been re-routed.
 
 ## Introspection and testing
 
@@ -292,10 +300,12 @@ module Braze
   action :list,     path: "list"
   action :create,   path: "create"
   action :update,   path: "update", method: :post
+  action :destroy,  path: "delete", method: :post
 
   class Campaign < ApiResource
     include List
     include Save
+    include Destroy
 
     property :id
     property :name
@@ -317,7 +327,8 @@ Braze::Campaign.retrieve("abc")             # GET  /campaigns/details?campaign_i
 Braze::Campaign.list                        # GET  /campaigns/list
 Braze::Campaign.data_series(length: 7)      # GET  /campaigns/data_series?length=7
 Braze::Campaign.duplicate("abc", name: "x") # POST /campaigns/duplicate  { campaign_id: "abc", name: "x" }
+Braze::Campaign.destroy("abc")              # POST /campaigns/delete     { campaign_id: "abc" }
 Braze::User.track(events: [...])            # POST /users/track
 ```
 
-Five module-level lines turn a verb-addressed API into something that reads exactly like the Happy Path client. Everything the Happy Path page says about properties, lists, saving and errors applies unchanged.
+Six module-level lines turn a verb-addressed API into something that reads exactly like the Happy Path client. Everything the Happy Path page says about properties, lists, saving, deleting and errors applies unchanged.

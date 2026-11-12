@@ -6,7 +6,7 @@ The design goal is that a client for a well-behaved REST API is almost entirely 
 
 ## How to read this wiki
 
-1. **[[Happy Path]]** builds a complete client for a textbook REST API: configuration, resources, `retrieve`, `list`, `save`, and errors. Everything on that page works with no routing declarations at all.
+1. **[[Happy Path]]** builds a complete client for a textbook REST API: configuration, resources, `retrieve`, `list`, `save`, `destroy`, and errors. Everything on that page works with no routing declarations at all.
 2. **[[Actions DSL]]** picks up where the Happy Path leaves off. It shows how every operation on a resource is an *action* with a route, how to add new actions, and how to re-route the built-in ones for APIs that address endpoints by verb (`/campaigns/list`, `/campaigns/details?campaign_id=…`, `/users/track`) instead of by id.
 
 If you only ever talk to REST-shaped APIs you can stop after the first page. The second page changes nothing about how the first page works; it explains the mechanism underneath it and how to bend it.
@@ -23,7 +23,7 @@ When a module does `include Resteze`, Resteze creates a private copy of every fr
 | `MyApi::Response` | A parsed HTTP response |
 | `MyApi::Result` | The loose, dot-accessible return value of a custom action |
 | `MyApi::ListObject` | An array of resources plus the metadata that came with them |
-| `MyApi::List`, `MyApi::Save` | Mixins that add `.list` and `#save` to a resource |
+| `MyApi::List`, `MyApi::Save`, `MyApi::Destroy` | Mixins that add `.list`, `#save` and `#destroy` to a resource |
 | `MyApi::Error` and subclasses | The error hierarchy, namespaced so rescues never cross APIs |
 
 Every one of those is a real subclass that lives in your module, so you can reopen it, subclass it, or override a method on it without affecting any other Resteze-based client loaded in the same process. Two gems built on Resteze never share a client, a config, or an error class.
@@ -32,7 +32,7 @@ Every one of those is a real subclass that lives in your module, so you can reop
 
 | Version | Notes |
 |---|---|
-| 0.5.0 | Adds the [[Actions DSL]]. No breaking changes for 0.4.0 clients |
+| 0.5.0 | Adds the [[Actions DSL]] and the `Destroy` mixin. No breaking changes for 0.4.0 clients |
 | 0.4.0 | Instrumentation via ActiveSupport::Notifications |
 
 The full changelog and the reference docs (`docs/API.md`, `docs/ACTIONS.md`, `docs/ADVANCED_USAGE.md`, `docs/TESTING.md`) live in the repository.

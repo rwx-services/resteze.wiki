@@ -1,15 +1,16 @@
 # Happy Path
 
-This page builds a client for a REST API that behaves the way REST APIs are supposed to: one path per collection, the id in the path for a single record, GET to read, POST to create, PUT to update, JSON both ways.
+This page builds a client for a REST API that behaves the way REST APIs are supposed to: one path per collection, the id in the path for a single record, GET to read, POST to create, PUT to update, DELETE to remove, JSON both ways.
 
 ```
 GET    /widgets          Widget.list
 GET    /widgets/42       Widget.retrieve(42)
 POST   /widgets          widget.save      (no id yet)
 PUT    /widgets/42       widget.save      (has an id)
+DELETE /widgets/42       widget.destroy
 ```
 
-Three methods cover all four requests. There is no `create` or `update` method to call; `save` sends POST or PUT depending on whether the record already has an id. Nothing on this page declares a route. Resteze derives every path from the class name.
+Four methods cover all five requests. There is no `create` or `update` method to call; `save` sends POST or PUT depending on whether the record already has an id. Nothing on this page declares a route. Resteze derives every path from the class name.
 
 ## 1. The module
 
@@ -60,6 +61,7 @@ module WidgetApi
   class Widget < ApiResource
     include List
     include Save
+    include Destroy
 
     property :id
     property :name
@@ -72,6 +74,9 @@ end
 - `property` declares a typed attribute. Keys in a response that are *not* declared are kept in a property bag rather than raising, so a new field on the API side never breaks an old client.
 - `include List` adds the class method `.list`.
 - `include Save` adds the instance method `#save`.
+- `include Destroy` adds the instance method `#destroy` and the class method `.destroy(id)`.
+
+All three are opt-in. A read-only resource includes none of them and still gets `retrieve` and `refresh`.
 
 The resource path comes from the class name: `Widget` becomes `/widgets`. Override `self.resource_slug` on the class if the API disagrees, or `self.default_resource_slug(klass)` on the module to change the rule for every resource.
 
@@ -112,7 +117,18 @@ widget.save                       # PUT /widgets/43
 
 The body is `as_save_json`, which defaults to the object's `as_json`. Override it on the resource when the API wants a subset of fields or a different shape.
 
-## 6. Errors
+## 6. Deleting
+
+```ruby
+widget.destroy                    # DELETE /widgets/43
+WidgetApi::Widget.destroy(43)     # same request, without retrieving first
+```
+
+`destroy` returns a `WidgetApi::Result` built from the response body. For the usual `204 No Content` that is an empty `Result`; the status is still at `result.http_response.http_status`. If the API answers with a body, say `{ "deleted": true }`, it reads as `result.deleted`. Override `process_destroy_response(response)` on the resource to return something else, such as `true` or the record itself.
+
+A blank id raises `WidgetApi::InvalidRequestError` before any request is sent.
+
+## 7. Errors
 
 The client runs Faraday's `raise_error` middleware, so any 4xx or 5xx response raises. Three statuses are re-raised as classes namespaced in your module, which means a rescue clause in your code never catches a 404 from some other API client in the same process:
 
@@ -124,7 +140,7 @@ The client runs Faraday's `raise_error` middleware, so any 4xx or 5xx response r
 
 Those three are subclasses of the matching Faraday error, so they carry Faraday's `response_status`, `response_body` and `response_headers`. Every other status, and connection-level failures, come through as Faraday's own classes: `Faraday::UnauthorizedError`, `Faraday::ServerError`, `Faraday::ConnectionFailed`, `Faraday::TimeoutError` and so on.
 
-Separately, `WidgetApi::InvalidRequestError` is raised client-side before any request is made, for example `retrieve` with a blank id. It descends from `WidgetApi::Error`, the base class for Resteze's own errors.
+Separately, `WidgetApi::InvalidRequestError` is raised client-side before any request is made, for example `retrieve` or `destroy` with a blank id. It descends from `WidgetApi::Error`, the base class for Resteze's own errors.
 
 ```ruby
 begin
@@ -138,7 +154,7 @@ rescue WidgetApi::InvalidRequestError => e
 end
 ```
 
-## 7. Anything else
+## 8. Anything else
 
 A resource is an ordinary class. For an endpoint that does not fit the pattern, `request` is right there:
 
@@ -181,6 +197,7 @@ module WidgetApi
   class Widget < ApiResource
     include List
     include Save
+    include Destroy
 
     property :id
     property :name
@@ -197,4 +214,4 @@ module WidgetApi
 end
 ```
 
-That is the whole client. Two resources, five operations each, no HTTP code.
+That is the whole client. Two resources, every operation on each declared by a mixin, no HTTP code.
