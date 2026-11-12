@@ -13,6 +13,14 @@ Two things, both HTTP rather than API-specific:
 
 Everything else goes through the limiter, and every method on the default limiter is a no-op.
 
+> **The limiter's scope is one process.** Its state lives in memory in the `MyApi.rate_limiter` instance. It is shared by every thread in that process and by nothing outside it. Two Puma workers, or a web process and a job process, each keep their own count, so a strategy configured with the API's full limit lets N processes send N times that limit between them. Before deploying a strategy, decide how to handle this:
+>
+> - **Divide the limit.** Give each process `limit ÷ processes`, so the local budgets add up to the API's. Simple, and correct as long as the process count is known.
+> - **Follow the API's counters.** A [[Fixed Window Strategy|fixed window]] with `headers: true` takes its count and window from the API's response headers, so every process converges on the server's view after each call. There is still a small race between responses, which `retry?` covers.
+> - **Rely on `retry?`.** With no strategy, or one that is only approximately right, a `retry?` override with a small attempt cap is what keeps a multi-process deployment correct.
+>
+> A shared store behind the limiter's state, such as Redis, would remove the limitation. The strategies already do all their bookkeeping through that state under the limiter's lock, so it is possible without changing them, but it is not built in today.
+
 ## The limiter
 
 `include Resteze` creates `MyApi::RateLimiter < Resteze::RateLimiter`, and `MyApi.rate_limiter` is the one instance of it the client uses, shared by every thread in the process. The client calls it at these points:
