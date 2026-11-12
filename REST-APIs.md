@@ -36,7 +36,7 @@ end
 
 `include Resteze` is what creates `WidgetApi::Client`, `WidgetApi::ApiResource` and the rest (see [[Home]] for the full list). `configure` yields the module itself, so the settings are plain class-level accessors on `WidgetApi`.
 
-Resteze ships six settings: `api_base`, `open_timeout`, `read_timeout`, `logger`, `proxy` and `rate_limit_headers`. Anything else your API needs, such as `api_key` above, you add with `attr_accessor` and it works the same way.
+Resteze ships five settings: `api_base`, `open_timeout`, `read_timeout`, `logger` and `proxy`. Anything else your API needs, such as `api_key` above, you add with `attr_accessor` and it works the same way.
 
 ## 2. Authentication
 

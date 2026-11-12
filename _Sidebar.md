@@ -4,6 +4,7 @@
 - [[REST APIs]]
 - [[Non-REST APIs]]
 - [[Responses and Errors]]
+- [[Rate Limits]]
 
 **In the repo**
 

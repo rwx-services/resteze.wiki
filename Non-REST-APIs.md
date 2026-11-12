@@ -204,7 +204,7 @@ result = Braze::User.track(events: [...])
 result.message                    # => "success"
 result.events_processed           # => 2
 result.http_response.http_status  # => 201
-result.http_response.rate_limit   # => the X-RateLimit-* headers, see [[Responses and Errors]]
+result.http_response.rate_limit   # => Braze.rate_limiter's view of the quota, see [[Rate Limits]]
 
 class TrackResult < Object
   property :message
@@ -309,6 +309,15 @@ module Braze
     end
   end
 
+  # Braze counts in fixed windows and reports them in X-RateLimit-* headers; see Rate Limits
+  class RateLimiter
+    strategy :fixed_window, window: 3600, headers: true
+
+    def retry?(_error, attempt)
+      attempt <= 3
+    end
+  end
+
   action_defaults id: :param
   action :retrieve, path: "details"
   action :list,     path: "list"
@@ -345,4 +354,4 @@ Braze::Campaign.destroy("abc")              # POST /campaigns/delete     { campa
 Braze::User.track(events: [...])            # POST /users/track
 ```
 
-Six module-level lines turn a verb-addressed API into something that reads exactly like the REST client, and one `Response` override teaches it Braze's habit of reporting failures inside a 2xx. Everything the [[REST APIs]] page says about properties, lists, saving, deleting and errors applies unchanged; [[Responses and Errors]] covers the error hierarchy, `body_error`, rate limits and instrumentation in full.
+Six module-level lines turn a verb-addressed API into something that reads exactly like the REST client; a `Response` override teaches it Braze's habit of reporting failures inside a 2xx, and a `RateLimiter` tells it how Braze counts and when to retry. Everything the [[REST APIs]] page says about properties, lists, saving, deleting and errors applies unchanged; [[Responses and Errors]] covers the error hierarchy, `body_error` and instrumentation, and [[Rate Limits]] the limiter.

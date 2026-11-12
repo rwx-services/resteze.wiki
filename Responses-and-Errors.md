@@ -131,59 +131,23 @@ end
 
 ## Rate limits
 
-Every `Response` and every `MyApi::Error` exposes `rate_limit`, read from the response headers. It is `nil` when the API sent none of them.
+Resteze assumes nothing about how an API rate-limits. A 429 raises `MyApi::RateLimitError`, whose `retry_after` reads the HTTP `Retry-After` header, and that is all it does on its own. Your module describes the rest in its `RateLimiter`, which the client consults before every request, after every response, and after every 429. The four common algorithms are built in:
 
 ```ruby
-response = Braze::Campaign.request(:get, "/campaigns/list")
-response.rate_limit.limit        # 250000
-response.rate_limit.remaining    # 249990
-response.rate_limit.reset        # as the API sent it: an epoch for Braze and GitHub,
-                                 # seconds-until for APIs following the IETF draft
-response.rate_limit.exhausted?   # remaining == 0
-
-begin
-  Braze::User.track(events: batch)
-rescue Braze::RateLimitError => e
-  e.rate_limit.remaining   # 0
-  e.retry_after            # seconds, from Retry-After
-end
-```
-
-The default header names are `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`, matched case-insensitively. That covers Braze and GitHub. For an API that uses other names, configure them on the module; any key you leave out keeps its default:
-
-```ruby
-module MyApi
-  include Resteze
-
-  configure do |config|
-    config.rate_limit_headers = { limit: "RateLimit-Limit", remaining: "RateLimit-Remaining", reset: "RateLimit-Reset" }
-  end
-end
-```
-
-### Retrying
-
-Resteze raises `RateLimitError` and leaves the retry policy to you, because the right policy depends on the endpoint: a `GET` can always be retried, a `POST` only when the API promises a 429 means "not processed". For automatic retries add the [`faraday-retry`](https://github.com/lostisland/faraday-retry) gem (not a Resteze dependency) and put it **after** `RaiseError` in the stack. That places it nearer the adapter, so it sees the raw 429 and retries before `RaiseError` turns the final answer into an error, and `retry_statuses: [429]` makes it honor `Retry-After` on its own:
-
-```ruby
-require "faraday/retry"
-
 module Braze
-  class Client
-    def self.default_connection
-      Thread.current["#{client_name}_default_connection"] ||= Faraday.new do |conn|
-        conn.use Faraday::Request::UrlEncoded
-        conn.use Middleware::RaiseError
-        conn.request :retry, max: 3, interval: 0.5, backoff_factor: 2,
-                             retry_statuses: [429], methods: %i[get post]
-        conn.adapter Faraday.default_adapter
-      end
+  class RateLimiter
+    strategy :fixed_window, limit: 250_000, window: 3600, headers: true   # follow Braze's X-RateLimit-* headers
+
+    def retry?(_error, attempt)
+      attempt <= 3
     end
   end
 end
+
+Braze::Campaign.list.http_response.rate_limit.remaining   # 249990, from the limiter's view
 ```
 
-Keep the `Thread.current` memoization when you override `default_connection`; the base client relies on one connection per thread. The full recipe, including non-standard retry headers, is in [docs/CONFIGURATION.md](https://github.com/rwx-services/resteze/blob/main/docs/CONFIGURATION.md#rate-limits).
+[[Rate Limits]] covers the limiter's lifecycle, the four strategies, following an API's headers, custom algorithms, overriding `retry?` and `retry_after`, limits signalled on other statuses, and thread safety.
 
 ## Instrumentation
 
@@ -208,7 +172,6 @@ The event fires whether the request succeeded or raised. When it raised with an 
 Questions to answer about the API before you write the first resource:
 
 1. **Which statuses mean failure, and does any 2xx carry one?** If a successful status can carry an error, override `Response.body_error`.
-2. **Which headers carry the rate limit?** If they are not the `X-RateLimit-*` set, configure `rate_limit_headers`.
-3. **Should 429s be retried automatically, and for which methods?** If yes, add `faraday-retry` after `RaiseError` as above.
-4. **Does the API send a request id?** Resteze reads `Request-Id`. If the API uses another name, read it from `http_headers` or `e.header(...)` for now.
-5. **What should callers rescue?** Document `rescue MyApi::Error` as the catch-all, and name the specific classes they will want: `RateLimitError`, `AuthenticationError`, `ResourceNotFound`.
+2. **How does the API rate-limit, and should the client retry a 429?** Describe it in `MyApi::RateLimiter`: pick a strategy, override `retry?`. See [[Rate Limits]].
+3. **Does the API send a request id?** Resteze reads `Request-Id`. If the API uses another name, read it from `http_headers` or `e.header(...)` for now.
+4. **What should callers rescue?** Document `rescue MyApi::Error` as the catch-all, and name the specific classes they will want: `RateLimitError`, `AuthenticationError`, `ResourceNotFound`.

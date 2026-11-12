@@ -8,7 +8,8 @@ The design goal is that a client for a well-behaved REST API is almost entirely 
 
 1. **[[REST APIs]]** builds a complete client for an API that follows REST conventions: configuration, resources, `retrieve`, `list`, `save`, `destroy`, and errors. Everything on that page works with no routing declarations at all.
 2. **[[Non-REST APIs]]** covers everything else: APIs that address endpoints by verb (`/campaigns/list`, `/campaigns/details?campaign_id=…`, `/users/track`) instead of by id, and APIs with operations beyond the standard five. It introduces the `action` DSL, which describes those endpoints instead of hand-coding them.
-3. **[[Responses and Errors]]** is the cross-cutting page: what a `Response` is, the namespaced error hierarchy and what each error carries, how to describe an API that reports failures inside a 2xx body (Braze does), rate-limit headers and retries, and the instrumentation event. It ends with a checklist of questions to answer about an API before writing its client.
+3. **[[Responses and Errors]]** is the cross-cutting page: what a `Response` is, the namespaced error hierarchy and what each error carries, how to describe an API that reports failures inside a 2xx body (Braze does), and the instrumentation event. It ends with a checklist of questions to answer about an API before writing its client.
+4. **[[Rate Limits]]** covers the `RateLimiter` through which a client describes its API's rate-limit mechanics, which Resteze itself makes no assumptions about: the four built-in strategies (fixed window, sliding window, token bucket, leaky bucket), following an API's own headers, retrying after a 429, and thread safety.
 
 If you only ever talk to REST-shaped APIs you can stop after the first page. The second page changes nothing about how the first page works; it explains the mechanism underneath it and how to bend it. Read the third when you need to decide what callers of your client should rescue, or when the API's failure or rate-limit conventions are its own.
 
@@ -26,6 +27,7 @@ When a module does `include Resteze`, Resteze creates a private copy of every fr
 | `MyApi::ListObject` | An array of resources plus the metadata that came with them |
 | `MyApi::List`, `MyApi::Save`, `MyApi::Destroy` | Mixins that add `.list`, `#save` and `#destroy` to a resource |
 | `MyApi::Error` and subclasses | The error hierarchy, namespaced so rescues never cross APIs. `rescue MyApi::Error` is the catch-all |
+| `MyApi::RateLimiter` | Describes the API's rate limiting; `MyApi.rate_limiter` is the thread-shared instance the client consults |
 
 Every one of those is a real subclass that lives in your module, so you can reopen it, subclass it, or override a method on it without affecting any other Resteze-based client loaded in the same process. Two gems built on Resteze never share a client, a config, or an error class.
 
@@ -33,7 +35,7 @@ Every one of those is a real subclass that lives in your module, so you can reop
 
 | Version | Notes |
 |---|---|
-| 0.5.0 | Adds the `action` DSL (see [[Non-REST APIs]]) and the `Destroy` mixin. Completes the error hierarchy so every HTTP failure, including 404, 409 and 422, is a `MyApi::Error` and `rescue MyApi::Error` is the catch-all; adds `Response#success?`, `Response.body_error`, `RateLimitError` and `rate_limit` (see [[Responses and Errors]]). Breaking for code that rescued `Faraday::` classes directly; switch to the `MyApi::` names |
+| 0.5.0 | Adds the `action` DSL (see [[Non-REST APIs]]) and the `Destroy` mixin. Completes the error hierarchy so every HTTP failure, including 404, 409 and 422, is a `MyApi::Error` and `rescue MyApi::Error` is the catch-all; adds `Response#success?`, `Response.body_error` (see [[Responses and Errors]]), `RateLimitError` and the per-module `RateLimiter` with four built-in strategies (see [[Rate Limits]]). Breaking for code that rescued `Faraday::` classes directly; switch to the `MyApi::` names |
 | 0.4.0 | Instrumentation via ActiveSupport::Notifications |
 
 The full changelog and the reference docs (`docs/API.md`, `docs/ACTIONS.md`, `docs/ADVANCED_USAGE.md`, `docs/TESTING.md`) live in the repository.
