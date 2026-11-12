@@ -43,7 +43,13 @@ Some APIs tell you where you stand on every response, in headers such as `X-Rate
 strategy :fixed_window, window: 3600, headers: true
 ```
 
-After each response the count becomes `limit - remaining` and the window is placed so that it ends at the reported reset. `limit:` can be left out, since the API sends it; until the first response arrives, a limiter with no limit admits everything. This keeps the local view right even when several processes or hosts share one API key, since each learns the shared count from the server.
+After each response the strategy compares what the server reported with what it counted locally and keeps the stricter view:
+
+- **Remaining.** Within a window the lower of the local and reported remaining counts wins. Requests this process admitted after the server produced that response are not in the server's number yet, so the server's count alone would over-admit by the number in flight; the local count alone would miss what other processes spent. The minimum is right in both cases.
+- **Reset.** The local window is moved so that it ends at the reported reset. A reset beyond the end of the local window means the server has moved on to a new window, so the budget is refreshed.
+- **Limit.** Taken from the header when present. `limit:` can be left out entirely; the strategy also works when the API sends only the remaining count, and a reported `remaining` of zero makes it wait even with no limit known. Until the first response arrives, a strategy with no limit admits everything.
+
+This keeps the local view right even when several processes or hosts share one API key, since each learns the shared count from the server after every call.
 
 Pass a Hash to name different headers, and `reset: :seconds` when the API reports the reset as a countdown rather than a time. Names you leave out keep their defaults:
 
@@ -52,7 +58,7 @@ strategy :fixed_window, limit: 1000, window: 60, reset: :seconds,
                         headers: { remaining: "RateLimit-Remaining", reset: "RateLimit-Reset" }
 ```
 
-Header names are matched case-insensitively. A header whose value is not an integer is ignored.
+Header names are matched case-insensitively. A header whose value is not an integer is ignored, and a reset that is non-finite or more than one window in the future is not trusted: it cannot legitimately be further away than the end of the current window, so it is clamped to that. Combined with the limiter's `max_wait`, a bad header costs at most one bounded wait.
 
 ## When to use it
 

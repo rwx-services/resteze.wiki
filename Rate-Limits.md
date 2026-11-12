@@ -124,7 +124,15 @@ end
 
 Why the job and not the limiter does the re-enqueueing: the limiter sees an HTTP request, not the unit of work. It cannot know the job class or its arguments, so it signals with an exception and leaves the rescheduling to the code that can. If you prefer to re-enqueue explicitly, rescue the error in `perform` and call `perform_in(e.retry_after || 60, events)`.
 
-`on_wait:` is also a constructor argument, `CampaignApi::RateLimiter.new(on_wait: :raise)`, and `RateLimitError.new(message, retry_after: seconds)` builds such an error by hand from your own `before_request` override.
+`on_wait:` is also a constructor argument, `CampaignApi::RateLimiter.new(on_wait: :raise)`, and `RateLimitError.new(message, retry_after: seconds)` builds such an error by hand from your own `before_request` override. Under `on_wait: :raise` a retry that `retry?` approved is not slept either: the 429 itself is raised, carrying its `retry_after`, so a spent local budget and a real 429 reach the job the same way.
+
+### Bounding every wait
+
+Every wait the limiter honours, whether a strategy's or a retry's, is clamped to `max_wait` seconds, one hour by default. That is what stands between your worker threads and a server that sends `Retry-After: 99999999` or a reset header a year out, by mistake or otherwise: the thread waits at most `max_wait`, and a non-finite value can never reach `sleep`. Set it next to `on_wait:` in `strategy`, or in the constructor, to whatever your workload can tolerate:
+
+```ruby
+strategy :fixed_window, limit: 1000, window: 60, max_wait: 120
+```
 
 ## Overriding the lifecycle
 
