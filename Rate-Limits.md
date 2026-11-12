@@ -13,6 +13,7 @@ Two things, both HTTP rather than API-specific:
 
 Everything else goes through the limiter, and every method on the default limiter is a no-op.
 
+> [!IMPORTANT]
 > **The limiter's scope is one process.** Its state lives in memory in the `MyApi.rate_limiter` instance. It is shared by every thread in that process and by nothing outside it. Two Puma workers, or a web process and a job process, each keep their own count, so a strategy configured with the API's full limit lets N processes send N times that limit between them. Before deploying a strategy, decide how to handle this:
 >
 > - **Divide the limit.** Give each process `limit ÷ processes`, so the local budgets add up to the API's. Simple, and correct as long as the process count is known.
