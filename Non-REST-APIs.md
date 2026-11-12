@@ -1,6 +1,6 @@
-# Actions DSL
+# Non-REST APIs
 
-The [[Happy Path]] page showed `retrieve`, `list`, `save` and `destroy` producing `GET /widgets/42`, `GET /widgets`, `POST /widgets` and `DELETE /widgets/42` with nothing declared. This page explains the layer that decided those routes, and how to use it when an API does not look like that.
+The [[REST APIs]] page showed `retrieve`, `list`, `save` and `destroy` producing `GET /widgets/42`, `GET /widgets`, `POST /widgets` and `DELETE /widgets/42` with nothing declared. This page explains the layer that decided those routes, the `action` DSL, and how to use it when an API does not look like that.
 
 Available from Resteze 0.5.0. A resource that declares nothing behaves exactly as it did in 0.4.0.
 
@@ -30,7 +30,7 @@ An **action** is a named route on a resource: an HTTP method, a scope (collectio
 | `update` | PUT | member | `/widgets/:id` | `widget.save` when the record has an id |
 | `destroy` | DELETE | member | `/widgets/:id` | `widget.destroy`, `Widget.destroy(id)` |
 
-Note the split between an action and the method that uses it. `create` and `update` are routes, not methods; `save` is the method, and it picks one of the two routes by whether the record is persisted. `retrieve`, `list`, `save` and `destroy` look up their action and use its route. That is all the Happy Path was doing. These five names are **reserved**: declaring one changes its route but never generates a new method, so the existing `retrieve`, `list`, `save` and `destroy` keep their bodies and their behavior and only pick up the new path.
+Note the split between an action and the method that uses it. `create` and `update` are routes, not methods; `save` is the method, and it picks one of the two routes by whether the record is persisted. `retrieve`, `list`, `save` and `destroy` look up their action and use its route. That is all the REST APIs page was doing. These five names are **reserved**: declaring one changes its route but never generates a new method, so the existing `retrieve`, `list`, `save` and `destroy` keep their bodies and their behavior and only pick up the new path.
 
 `list`, `save` and `destroy` are also opt-in through the `List`, `Save` and `Destroy` mixins. The action is always registered; the mixin is what adds the method. Declaring `action :destroy` on a resource without `include Destroy` sets the route and nothing else.
 
@@ -129,7 +129,7 @@ block.save                            # POST /content_blocks/update with content
 block.destroy                         # POST /content_blocks/delete with content_block_id in the body
 ```
 
-No new methods. `retrieve`, `list`, `save` and `destroy` are the same methods from the Happy Path with a different route underneath.
+No new methods. `retrieve`, `list`, `save` and `destroy` are the same methods from the REST APIs page with a different route underneath.
 
 Why `destroy` is a built-in rather than something you declare yourself: a custom `action :destroy, method: :delete, on: :member` would route to `/widgets/42/destroy` unless you remembered `path: nil`, and the name `delete` is rejected at load time because every resource already has `Hash#delete`. The built-in sidesteps both.
 
@@ -262,7 +262,7 @@ end
 
 ## The escape hatch is still there
 
-Anything the DSL does not express is one `request` call away, exactly as on the Happy Path:
+Anything the DSL does not express is one `request` call away, exactly as on the [[REST APIs]] page:
 
 ```ruby
 class User < ApiResource
@@ -331,4 +331,4 @@ Braze::Campaign.destroy("abc")              # POST /campaigns/delete     { campa
 Braze::User.track(events: [...])            # POST /users/track
 ```
 
-Six module-level lines turn a verb-addressed API into something that reads exactly like the Happy Path client. Everything the Happy Path page says about properties, lists, saving, deleting and errors applies unchanged.
+Six module-level lines turn a verb-addressed API into something that reads exactly like the REST client. Everything the [[REST APIs]] page says about properties, lists, saving, deleting and errors applies unchanged.

@@ -1,8 +1,8 @@
 **Resteze**
 
 - [[Home]]
-- [[Happy Path]]
-- [[Actions DSL]]
+- [[REST APIs]]
+- [[Non-REST APIs]]
 
 **In the repo**
 

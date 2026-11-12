@@ -1,6 +1,6 @@
-# Happy Path
+# REST APIs
 
-This page builds a client for a REST API that behaves the way REST APIs are supposed to: one path per collection, the id in the path for a single record, GET to read, POST to create, PUT to update, DELETE to remove, JSON both ways.
+This page builds a client for an API that follows REST conventions: one path per collection, the id in the path for a single record, GET to read, POST to create, PUT to update, DELETE to remove, JSON both ways.
 
 ```
 GET    /widgets          Widget.list
@@ -168,7 +168,7 @@ module WidgetApi
 end
 ```
 
-That works, and for a one-off it is fine. When an API has many such endpoints, or when its *standard* operations do not look like the table at the top of this page, read [[Actions DSL]]. Everything above keeps working unchanged; the DSL just lets you describe those endpoints instead of coding each one.
+That works, and for a one-off it is fine. When an API has many such endpoints, or when its *standard* operations do not look like the table at the top of this page, read [[Non-REST APIs]]. Everything above keeps working unchanged; the `action` DSL described there lets you declare those endpoints instead of coding each one.
 
 ## What a complete client looks like
 

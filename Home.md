@@ -6,8 +6,8 @@ The design goal is that a client for a well-behaved REST API is almost entirely 
 
 ## How to read this wiki
 
-1. **[[Happy Path]]** builds a complete client for a textbook REST API: configuration, resources, `retrieve`, `list`, `save`, `destroy`, and errors. Everything on that page works with no routing declarations at all.
-2. **[[Actions DSL]]** picks up where the Happy Path leaves off. It shows how every operation on a resource is an *action* with a route, how to add new actions, and how to re-route the built-in ones for APIs that address endpoints by verb (`/campaigns/list`, `/campaigns/details?campaign_id=…`, `/users/track`) instead of by id.
+1. **[[REST APIs]]** builds a complete client for an API that follows REST conventions: configuration, resources, `retrieve`, `list`, `save`, `destroy`, and errors. Everything on that page works with no routing declarations at all.
+2. **[[Non-REST APIs]]** covers everything else: APIs that address endpoints by verb (`/campaigns/list`, `/campaigns/details?campaign_id=…`, `/users/track`) instead of by id, and APIs with operations beyond the standard five. It introduces the `action` DSL, which describes those endpoints instead of hand-coding them.
 
 If you only ever talk to REST-shaped APIs you can stop after the first page. The second page changes nothing about how the first page works; it explains the mechanism underneath it and how to bend it.
 
@@ -32,7 +32,7 @@ Every one of those is a real subclass that lives in your module, so you can reop
 
 | Version | Notes |
 |---|---|
-| 0.5.0 | Adds the [[Actions DSL]] and the `Destroy` mixin. No breaking changes for 0.4.0 clients |
+| 0.5.0 | Adds the `action` DSL (see [[Non-REST APIs]]) and the `Destroy` mixin. No breaking changes for 0.4.0 clients |
 | 0.4.0 | Instrumentation via ActiveSupport::Notifications |
 
 The full changelog and the reference docs (`docs/API.md`, `docs/ACTIONS.md`, `docs/ADVANCED_USAGE.md`, `docs/TESTING.md`) live in the repository.
