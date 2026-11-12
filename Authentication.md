@@ -44,7 +44,7 @@ Every credential option takes a value or something callable. The callable normal
 Schemes combine. An API that wants a client certificate and an API key is two lines:
 
 ```ruby
-authenticate_with :mtls,    cert: "config/client.pem", key: "config/client-key.pem"
+authenticate_with :mtls,    cert: Rails.root.join("config/certs/client.pem"), key: Rails.root.join("config/certs/client-key.pem")
 authenticate_with :api_key, value: -> { WidgetApi.api_key }
 ```
 

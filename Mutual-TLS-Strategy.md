@@ -6,11 +6,16 @@ The client proves who it is with a certificate when the TLS connection is made, 
 module WidgetApi
   include Resteze
 
-  authenticate_with :mtls, cert: "config/certs/widget-client.pem", key: "config/certs/widget-client-key.pem"
+  authenticate_with :mtls, cert: Rails.root.join("config/certs/widget-client.pem"),
+                           key:  Rails.root.join("config/certs/widget-client-key.pem")
 end
 ```
 
 Nothing is added to requests. The strategy's work happens once, when `Client.default_connection` builds the per-thread Faraday connection.
+
+## Where paths are resolved
+
+A path is handed to `File.read` as given, so a relative path resolves against the process's current working directory at the moment the connection is first built, which is the first request on each thread, not when `authenticate_with` runs. Under a Rails server started from the app root that is the app root; under a daemon, a cron job or a console started elsewhere it is wherever that process began, and the failure is an `ENOENT` on the first request rather than at boot. Use an absolute path: `Rails.root.join(...)` in a Rails app (a `Pathname` is accepted directly), or `File.expand_path("../certs/client.pem", __dir__)` to anchor to the declaring file outside Rails. Or avoid paths altogether and supply PEM text from the environment, as the next section shows.
 
 ## Options
 
@@ -22,7 +27,7 @@ Nothing is added to requests. The strategy's work happens once, when `Client.def
 | `ca_file:` | none | Path to a CA bundle that verifies the *server*, when the system store does not know its issuer |
 | `verify:` | `true` | Whether to verify the server's certificate at all. `false` is for development against a self-signed endpoint and nothing else |
 
-PEM versus path is detected by content: a value containing `-----BEGIN` is used as PEM, anything else is read as a file path.
+PEM versus path is detected by content: a value containing `-----BEGIN` is used as PEM, anything else is read as a file path. Paths should be absolute; see below.
 
 ## Where the credential comes from
 
@@ -52,7 +57,7 @@ A `cert:` or `key:` that resolves to `nil` raises an `ArgumentError` naming the 
 Mutual TLS identifies the client; many APIs still want a per-request credential on top. Add the second strategy and both apply:
 
 ```ruby
-authenticate_with :mtls,    cert: "config/certs/client.pem", key: "config/certs/client-key.pem"
+authenticate_with :mtls,    cert: Rails.root.join("config/certs/client.pem"), key: Rails.root.join("config/certs/client-key.pem")
 authenticate_with :api_key, value: -> { WidgetApi.api_key }
 ```
 
