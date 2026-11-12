@@ -2,21 +2,33 @@
 
 Almost every API wants a credential on every request, and the ways they want it are few: a key in a header or query parameter, a username and password, a bearer token, or a client certificate presented when the connection is made. Writing that into each client by hand means the same `request_headers` override everywhere, and nowhere to put the two things that differ between schemes: what happens at connection time, and what to do when the API answers 401.
 
-Resteze gives each client module an `Authenticator`. You name the scheme and hand it the credential, usually as a callable so it is read lazily and can be rotated, and the client applies it on every request. Schemes are implementations of one base class, so a scheme Resteze does not ship is a small subclass of the same thing.
+Resteze gives each client module an `Authenticator`. You name the scheme and hand it the credential, and the client applies it on every request. Schemes are implementations of one base class, so a scheme Resteze does not ship is a small subclass of the same thing.
 
 ## Choosing a scheme
+
+The credential lives in a module setting, filled by an initializer the way `api_base` is, and the strategy reads it through a callable:
 
 ```ruby
 module WidgetApi
   include Resteze
 
-  class Authenticator
-    strategy :api_key, header: "X-Api-Key", value: -> { ENV.fetch("WIDGET_API_KEY") }
+  class << self
+    attr_accessor :api_key
   end
+
+  class Authenticator
+    strategy :api_key, header: "X-Api-Key", value: -> { WidgetApi.api_key }
+  end
+end
+
+# config/initializers/widget_api.rb
+WidgetApi.configure do |config|
+  config.api_base = "https://api.widgets.example/"
+  config.api_key  = ENV["WIDGET_API_KEY"]
 end
 ```
 
-That is the whole of it. Every request from every resource in `WidgetApi` now carries the header. The built-in schemes:
+That is the whole of it. Every request from every resource in `WidgetApi` now carries the header. The callable runs on each request, so a key rotated by reassigning `WidgetApi.api_key` takes effect at once, and a setting that is still `nil` when a request goes out raises an `ArgumentError` naming the option instead of sending an empty credential. The built-in schemes:
 
 | Scheme | Options | Sends |
 |---|---|---|
@@ -25,14 +37,14 @@ That is the whole of it. Every request from every resource in `WidgetApi` now ca
 | `:bearer` | `token:`, `scheme:` (default `Bearer`) | `Authorization: Bearer <token>`; `scheme: "Token"` for APIs that want another prefix |
 | `:mtls` | `cert:`, `key:`, `ca_file:`, `passphrase:`, `verify:` | A client certificate on the TLS connection; nothing on the requests |
 
-Every credential option takes a value or something callable. A callable is called on each request, so `-> { ENV.fetch("KEY") }` picks up a rotated key without restarting, and `-> { TokenStore.current }` serves a token the application obtained some other way.
+Every credential option takes a value or something callable. The callable normally reads a module setting as above; it can equally read anywhere else, such as `-> { TokenStore.current }` for a token the application obtained some other way. A literal works for a value that never changes, such as a certificate path.
 
 Schemes combine. An API that wants a client certificate and an API key is two lines:
 
 ```ruby
 class Authenticator
   strategy :mtls,    cert: "config/client.pem", key: "config/client-key.pem"
-  strategy :api_key, value: -> { ENV.fetch("WIDGET_API_KEY") }
+  strategy :api_key, value: -> { WidgetApi.api_key }
 end
 ```
 
@@ -105,9 +117,13 @@ module WidgetApi
     end
   end
 
+  class << self
+    attr_accessor :username, :password
+  end
+
   class Authenticator
     strategy SessionToken, login_url: "https://api.widgets.example/login",
-                           username: -> { ENV.fetch("WIDGET_USER") }, password: -> { ENV.fetch("WIDGET_PASS") }
+                           username: -> { WidgetApi.username }, password: -> { WidgetApi.password }
   end
 end
 ```
