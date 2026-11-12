@@ -22,14 +22,14 @@ Same resources, same operations, but the id travels as a parameter and the opera
 
 An **action** is a named route on a resource: an HTTP method, a scope (collection or member), a path segment, where the id goes, and what the call returns. Four actions are built in and pre-registered with REST defaults on every `ApiResource`:
 
-| Name | Method | Scope | Route |
-|---|---|---|---|
-| `retrieve` | GET | member | `/widgets/:id` |
-| `list` | GET | collection | `/widgets` |
-| `create` | POST | collection | `/widgets` |
-| `update` | PUT | member | `/widgets/:id` |
+| Action | Method | Scope | Route | Used by |
+|---|---|---|---|---|
+| `retrieve` | GET | member | `/widgets/:id` | `Widget.retrieve(id)`, `widget.refresh` |
+| `list` | GET | collection | `/widgets` | `Widget.list` |
+| `create` | POST | collection | `/widgets` | `widget.save` when the record has no id |
+| `update` | PUT | member | `/widgets/:id` | `widget.save` when the record has an id |
 
-`retrieve`, `.list` and `#save` look up their action and use its route. That is all the Happy Path was doing. These four names are **reserved**: declaring one changes its route but never generates a new method, so the existing `retrieve`, `list` and `save` keep their bodies and their behavior and only pick up the new path.
+Note the split between an action and the method that uses it. `create` and `update` are routes, not methods; `save` is the method, and it picks one of the two routes by whether the record is persisted. `retrieve`, `list` and `save` look up their action and use its route. That is all the Happy Path was doing. These four names are **reserved**: declaring one changes its route but never generates a new method, so the existing `retrieve`, `list` and `save` keep their bodies and their behavior and only pick up the new path.
 
 ## Adding an action
 

@@ -6,7 +6,7 @@ The design goal is that a client for a well-behaved REST API is almost entirely 
 
 ## How to read this wiki
 
-1. **[[Happy Path]]** builds a complete client for a textbook REST API: configuration, resources, retrieve, list, create, update, and errors. Everything on that page works with no routing declarations at all.
+1. **[[Happy Path]]** builds a complete client for a textbook REST API: configuration, resources, `retrieve`, `list`, `save`, and errors. Everything on that page works with no routing declarations at all.
 2. **[[Actions DSL]]** picks up where the Happy Path leaves off. It shows how every operation on a resource is an *action* with a route, how to add new actions, and how to re-route the built-in ones for APIs that address endpoints by verb (`/campaigns/list`, `/campaigns/details?campaign_id=…`, `/users/track`) instead of by id.
 
 If you only ever talk to REST-shaped APIs you can stop after the first page. The second page changes nothing about how the first page works; it explains the mechanism underneath it and how to bend it.

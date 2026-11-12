@@ -3,13 +3,13 @@
 This page builds a client for a REST API that behaves the way REST APIs are supposed to: one path per collection, the id in the path for a single record, GET to read, POST to create, PUT to update, JSON both ways.
 
 ```
-GET    /widgets          list
-GET    /widgets/42       retrieve
-POST   /widgets          create
-PUT    /widgets/42       update
+GET    /widgets          Widget.list
+GET    /widgets/42       Widget.retrieve(42)
+POST   /widgets          widget.save      (no id yet)
+PUT    /widgets/42       widget.save      (has an id)
 ```
 
-Nothing on this page declares a route. Resteze derives every path from the class name.
+Three methods cover all four requests. There is no `create` or `update` method to call; `save` sends POST or PUT depending on whether the record already has an id. Nothing on this page declares a route. Resteze derives every path from the class name.
 
 ## 1. The module
 
