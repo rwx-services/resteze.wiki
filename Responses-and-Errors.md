@@ -2,8 +2,6 @@
 
 Every request a Resteze client makes ends one of two ways: with a `MyApi::Response`, or with an exception from the `MyApi::Error` hierarchy. This page covers both, then the two places where an API's own conventions need describing rather than assuming: failures reported inside a *successful* response, and rate limits. It closes with instrumentation, which sees all of it.
 
-> Describes Resteze as of pull requests #7, #8, #9 and #10, open against `main` on 2026-11-12. Before those merge, `rescue MyApi::Error` does not catch HTTP errors, and `success?`, `body_error`, `rate_limit` and `RateLimitError` do not exist.
-
 ## The response object
 
 `retrieve`, `list`, `save`, `destroy` and every generated action go through `Client#execute_request`, which returns a `MyApi::Response`. You meet it directly when you call `request` yourself, and as `result.http_response` on a `Result`.
@@ -31,7 +29,10 @@ StandardError
         ├── MyApi::ApiConnectionError   connection refused, timeout, SSL failure
         ├── MyApi::AuthenticationError  401, 403
         ├── MyApi::InvalidRequestError  400, and requests the client could not build
-        └── MyApi::RateLimitError       429, with #retry_after
+        ├── MyApi::RateLimitError       429, with #retry_after
+        ├── MyApi::ResourceNotFound     404
+        ├── MyApi::ConflictError        409
+        └── MyApi::UnprocessableEntityError  422
 ```
 
 The `RaiseError` middleware in the client maps every Faraday error onto that tree:
@@ -43,27 +44,26 @@ The `RaiseError` middleware in the client maps every Faraday error onto that tre
 | 429 | `MyApi::RateLimitError` |
 | Any other 4xx, any 5xx | `MyApi::ApiError` |
 | Connection refused, timeout, SSL failure | `MyApi::ApiConnectionError` |
-| 404, 409, 422 | `MyApi::ResourceNotFound`, `MyApi::ConflictError`, `MyApi::UnprocessableEntityError` (see below) |
+| 404, 409, 422 | `MyApi::ResourceNotFound`, `MyApi::ConflictError`, `MyApi::UnprocessableEntityError` |
 | `retrieve` or `destroy` with a blank id | `MyApi::InvalidRequestError`, before any request is sent |
 
 Three things follow from this that are worth holding on to:
 
-- **`rescue MyApi::Error` catches everything** the client raises from an HTTP exchange, with the one exception described next.
+- **`rescue MyApi::Error` catches everything** the client raises from an HTTP exchange. Rescue the specific classes first when you want to treat them differently:
+
+  ```ruby
+  begin
+    MyApi::Widget.retrieve(42)
+  rescue MyApi::ResourceNotFound
+    nil
+  rescue MyApi::Error => e
+    raise unless e.http_status.to_i >= 500
+    retry_later(e)
+  end
+  ```
+
 - **Errors are isolated per module.** `rescue BrazeApi::Error` never catches a `GithubApi::ApiError`, even though both gems are built on Resteze and both sit under `Resteze::Error`. Two clients in one process cannot swallow each other's failures.
-- **The Faraday error is still there** as `e.cause`.
-
-**The three Faraday-derived classes.** For compatibility with earlier releases, 404, 409 and 422 raise classes that subclass Faraday's `ResourceNotFound`, `ConflictError` and `UnprocessableContentError` rather than `MyApi::Error`. They are still namespaced in your module, so they never cross APIs either, and they carry Faraday's `response`, `response_status`, `response_headers` and `response_body`. Rescue them by name, or alongside the base:
-
-```ruby
-begin
-  MyApi::Widget.retrieve(42)
-rescue MyApi::ResourceNotFound
-  nil
-rescue MyApi::Error => e
-  raise unless e.http_status.to_i >= 500
-  retry_later(e)
-end
-```
+- **The Faraday error is still there** as `e.cause`, and every error answers Faraday's reader names (`response_status`, `response_headers`, `response_body`) as aliases of the `http_` ones. Code that rescued the *Faraday* classes directly (`rescue Faraday::ResourceNotFound`) must switch to the `MyApi::` names; the Resteze classes no longer descend from Faraday's.
 
 ### What an error carries
 

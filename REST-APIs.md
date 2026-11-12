@@ -143,7 +143,7 @@ Any 4xx or 5xx response, and any connection failure, raises an error namespaced 
 | Other 4xx, any 5xx | `WidgetApi::ApiError` |
 | Connection refused, timeout, SSL | `WidgetApi::ApiConnectionError` |
 
-All of them except the 404, 409 and 422 classes descend from `WidgetApi::Error`, so that one rescue is the catch-all. Those three subclass the matching Faraday error instead, for compatibility, and carry Faraday's `response_status`, `response_body` and `response_headers`. Every `WidgetApi::Error` carries `http_status`, `http_headers`, `http_body`, a parsed `json_body`, and the Faraday error as `cause`.
+All of them descend from `WidgetApi::Error`, so that one rescue is the catch-all. Every error carries `http_status`, `http_headers`, `http_body`, a parsed `json_body`, and the Faraday error as `cause`; Faraday's reader names (`response_status`, `response_body`, `response_headers`) work too.
 
 `WidgetApi::InvalidRequestError` is also raised client-side before any request is made, for example `retrieve` or `destroy` with a blank id; its `http_status` is then `nil`.
 
