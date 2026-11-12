@@ -21,9 +21,9 @@ A path is handed to `File.read` as given, so a relative path resolves against th
 
 | Option | Default | Meaning |
 |---|---|---|
-| `cert:` | required | The client certificate: a PEM string, a path to a PEM file, or a callable returning either |
-| `key:` | required | The private key, in the same forms |
-| `passphrase:` | none | Decrypts an encrypted private key; a callable or a literal |
+| `cert:` | `:client_cert` | The client certificate: a Symbol naming a module setting, a callable, or a literal, each giving a PEM string or a path to a PEM file |
+| `key:` | `:client_key` | The private key, in the same forms |
+| `passphrase:` | `:client_key_passphrase` | Decrypts an encrypted private key; `nil` (the usual case) means the key is not encrypted |
 | `ca_file:` | none | Path to a CA bundle that verifies the *server*, when the system store does not know its issuer |
 | `verify:` | `true` | Whether to verify the server's certificate at all. `false` is for development against a self-signed endpoint and nothing else |
 
@@ -35,12 +35,7 @@ Paths are the usual form, with the files deployed alongside the application. Whe
 
 ```ruby
 module WidgetApi
-  class << self
-    attr_accessor :client_cert, :client_key, :client_key_passphrase
-  end
-
-  authenticate_with :mtls, cert: -> { WidgetApi.client_cert }, key: -> { WidgetApi.client_key },
-                           passphrase: -> { WidgetApi.client_key_passphrase }
+  authenticate_with :mtls
 end
 
 WidgetApi.configure do |config|
@@ -58,7 +53,7 @@ Mutual TLS identifies the client; many APIs still want a per-request credential 
 
 ```ruby
 authenticate_with :mtls,    cert: Rails.root.join("config/certs/client.pem"), key: Rails.root.join("config/certs/client-key.pem")
-authenticate_with :api_key, value: -> { WidgetApi.api_key }
+authenticate_with :api_key
 ```
 
 ## If you override `default_connection`

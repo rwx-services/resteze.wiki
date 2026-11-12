@@ -6,11 +6,7 @@ A static key the API issued, sent on every request either in a header or as a qu
 module WidgetApi
   include Resteze
 
-  class << self
-    attr_accessor :api_key
-  end
-
-  authenticate_with :api_key, header: "X-Api-Key", value: -> { WidgetApi.api_key }
+  authenticate_with :api_key, header: "X-Api-Key"
 end
 
 WidgetApi.configure do |config|
@@ -22,7 +18,7 @@ end
 
 | Option | Default | Meaning |
 |---|---|---|
-| `value:` | required | The key: a callable (read on every request) or a literal |
+| `value:` | `:api_key` | Where the key comes from: a Symbol naming a module setting (read on every request), a callable, or a literal |
 | `header:` | `X-Api-Key` | The header to send it in |
 | `query:` | none | Send it as this query-string parameter instead of a header. Exclusive with `header:` |
 
@@ -52,19 +48,19 @@ That last point is why the strategy exists rather than merging the key into `par
 
 ```ruby
 strategy :api_key, header: "Authorization", value: -> { "ApiKey #{WidgetApi.api_key}" }
-strategy :bearer,  token: -> { WidgetApi.api_key }, scheme: "ApiKey"   # the same request
+authenticate_with :bearer, scheme: "ApiKey"                                     # the same request
 ```
 
-**Two keys.** An API that wants an application id and a secret in separate headers is two strategies:
+**Two keys.** An API that wants an application id and a secret in separate headers is two strategies, each naming its own setting; both settings are declared for the initializer to fill:
 
 ```ruby
-strategy :api_key, header: "X-App-Id",     value: -> { WidgetApi.app_id }
-strategy :api_key, header: "X-App-Secret", value: -> { WidgetApi.app_secret }
+authenticate_with :api_key, header: "X-App-Id",     value: :app_id
+authenticate_with :api_key, header: "X-App-Secret", value: :app_secret
 ```
 
 ## When the key is missing
 
-A `value:` that resolves to `nil`, because the setting was never filled or the environment variable is unset, raises an `ArgumentError` on the first request, naming the option and the strategy, rather than sending an empty header and letting the API answer 401. Check the initializer.
+A setting that is still `nil` on the first request, because the initializer never filled it or the environment variable is unset, raises an `ArgumentError` naming it (`WidgetApi.api_key is not set; the api_key authentication strategy needs it`) rather than sending an empty header and letting the API answer 401. `WidgetApi.authenticator.missing_settings` reports the same at boot.
 
 ## Testing a client that uses it
 

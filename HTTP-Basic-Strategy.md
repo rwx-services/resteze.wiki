@@ -6,11 +6,7 @@ A username and password, sent on every request as the standard `Authorization: B
 module WidgetApi
   include Resteze
 
-  class << self
-    attr_accessor :username, :password
-  end
-
-  authenticate_with :basic, username: -> { WidgetApi.username }, password: -> { WidgetApi.password }
+  authenticate_with :basic
 end
 
 WidgetApi.configure do |config|
@@ -23,8 +19,8 @@ end
 
 | Option | Default | Meaning |
 |---|---|---|
-| `username:` | required | A callable (read on every request) or a literal |
-| `password:` | required | A callable or a literal |
+| `username:` | `:username` | A Symbol naming a module setting (read on every request), a callable, or a literal |
+| `password:` | `:password` | The same |
 
 ## What it sends
 
@@ -39,17 +35,19 @@ Basic is only as private as the connection carrying it, since base64 is an encod
 
 ## Variants
 
-**Secret-only APIs.** Some APIs want the secret as the username and an empty password, or the reverse. A literal works for the fixed half:
+**Secret-only APIs.** Some APIs want the secret as the username and an empty password, or the reverse. Name the setting for the real half and give a literal for the fixed one:
 
 ```ruby
-strategy :basic, username: -> { WidgetApi.secret_key }, password: ""
+authenticate_with :basic, username: :secret_key, password: ""
 ```
+
+**Different setting names.** `username: :api_user, password: :api_secret` expects `WidgetApi.api_user` and `WidgetApi.api_secret` instead, and declares those.
 
 **A colon in the username** is not allowed by the scheme itself; the API will reject it, and so will most servers. There is nothing the strategy can do about that.
 
 ## When a credential is missing
 
-A `username:` or `password:` that resolves to `nil` raises an `ArgumentError` on the first request, naming the option and the strategy. An empty string is allowed, since some APIs call for one.
+A setting that is still `nil` on the first request raises an `ArgumentError` naming it (`WidgetApi.password is not set; the basic authentication strategy needs it`). An empty string is allowed, since some APIs call for one.
 
 ## Testing a client that uses it
 

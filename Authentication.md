@@ -6,17 +6,13 @@ Resteze gives each client module an `Authenticator`. One line on the module, `au
 
 ## Choosing a scheme
 
-The credential lives in a module setting, filled by an initializer the way `api_base` is, and the strategy reads it through a callable:
+Each scheme expects its credential in a conventional module setting, filled by an initializer the way `api_base` is. Declaring the scheme declares the setting, so there is nothing else to write:
 
 ```ruby
 module WidgetApi
   include Resteze
 
-  class << self
-    attr_accessor :api_key
-  end
-
-  authenticate_with :api_key, header: "X-Api-Key", value: -> { WidgetApi.api_key }
+  authenticate_with :api_key, header: "X-Api-Key"
 end
 
 # config/initializers/widget_api.rb
@@ -26,26 +22,33 @@ WidgetApi.configure do |config|
 end
 ```
 
-That is the whole of it. Every request from every resource in `WidgetApi` now carries the header. The callable runs on each request, so a key rotated by reassigning `WidgetApi.api_key` takes effect at once, and a setting that is still `nil` when a request goes out raises an `ArgumentError` naming the option instead of sending an empty credential.
+That is the whole of it. `authenticate_with :api_key` expects `WidgetApi.api_key`, declares the accessor, and reads it on every request, so a key rotated by reassigning `WidgetApi.api_key` takes effect at once. A setting that is still `nil` when a request goes out raises an `ArgumentError` naming it, `WidgetApi.api_key is not set`, instead of sending an empty credential. `WidgetApi.authenticator.missing_settings` lists the expected settings that are still `nil`, for a check at boot.
 
 Each built-in scheme has its own page with its options, what it sends, and how to test a client that uses it:
 
-| Scheme | Page | Sends |
-|---|---|---|
-| `:api_key` | [[API Key Strategy]] | the key in a header (default `X-Api-Key`) or in the query string on every request |
-| `:basic` | [[HTTP Basic Strategy]] | `Authorization: Basic <base64 of username:password>` |
-| `:bearer` | [[Bearer Token Strategy]] | `Authorization: Bearer <token>`, or another prefix such as `Token` |
-| `:mtls` | [[Mutual TLS Strategy]] | a client certificate on the TLS connection; nothing on the requests |
+| Scheme | Page | Expects | Sends |
+|---|---|---|---|
+| `:api_key` | [[API Key Strategy]] | `api_key` | the key in a header (default `X-Api-Key`) or in the query string on every request |
+| `:basic` | [[HTTP Basic Strategy]] | `username`, `password` | `Authorization: Basic <base64 of username:password>` |
+| `:bearer` | [[Bearer Token Strategy]] | `api_key` | `Authorization: Bearer <token>`, or another prefix such as `Token` |
+| `:mtls` | [[Mutual TLS Strategy]] | `client_cert`, `client_key`, `client_key_passphrase` | a client certificate on the TLS connection; nothing on the requests |
 
 When none of them fits, [[Custom Authentication Strategies]] has the contract and a complete worked scheme.
 
-Every credential option takes a value or something callable. The callable normally reads a module setting as above; it can equally read anywhere else, such as `-> { TokenStore.current }` for a token the application obtained some other way. A literal works for a value that never changes, such as a certificate path.
+The convention is a default, not a rule. Every credential option also takes a Symbol naming a different setting, a callable, or a literal:
+
+```ruby
+authenticate_with :api_key, value: :partner_key                  # expects WidgetApi.partner_key instead
+authenticate_with :bearer,  token: -> { TokenStore.current }     # a token obtained some other way
+authenticate_with :mtls,    cert: Rails.root.join("config/certs/client.pem"),
+                            key:  Rails.root.join("config/certs/client-key.pem")   # literal paths
+```
 
 Schemes combine. An API that wants a client certificate and an API key is two lines:
 
 ```ruby
 authenticate_with :mtls,    cert: Rails.root.join("config/certs/client.pem"), key: Rails.root.join("config/certs/client-key.pem")
-authenticate_with :api_key, value: -> { WidgetApi.api_key }
+authenticate_with :api_key
 ```
 
 ## What happens on a request

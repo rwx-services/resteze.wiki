@@ -17,7 +17,7 @@ Two rules keep it correct under concurrency:
 - **Mutable state goes in `state`, never in instance variables.** The strategy instance is shared by every thread; `state` is the authenticator's hash, already under its lock when your code runs. It is also shared by every strategy on the authenticator, so prefix your keys with the scheme's name.
 - **`apply` and `refresh?` run under the lock.** When a credential expires and ten threads get 401s at once, the first to reach `refresh?` renews it and the rest find the new one already in `state`. That is the whole reason the lock is there; do not spawn work outside it to "speed things up".
 
-Options after the class in `authenticate_with MyScheme, **options` go to your constructor. Call `super()` in it. The `resolve` helper turns a value-or-callable option into its value, and `resolve!` does the same but raises a clear `ArgumentError` on `nil`.
+Options after the class in `authenticate_with MyScheme, **options` go to your constructor. Call `super()` in it. Credential options follow the same convention as the built-ins: a `DEFAULTS` constant whose Symbol values name module settings makes `authenticate_with` declare those settings on the module, and the `resolve` helper turns an option into its value whether it is a Symbol (read from the module), a callable, or a literal. `resolve!` does the same but raises a clear `ArgumentError` naming the setting when it is `nil`.
 
 ## A complete example: session tokens from a login endpoint
 
@@ -26,7 +26,10 @@ Suppose an API issues a short-lived session token from a login endpoint, wants i
 ```ruby
 module WidgetApi
   class SessionToken < Resteze::Authenticator::Strategy
-    def initialize(login_url:, username:, password:)
+    # The settings this scheme expects; authenticate_with declares them.
+    DEFAULTS = { username: :username, password: :password }.freeze
+
+    def initialize(login_url:, username: :username, password: :password)
       super()
       @login_url = login_url
       @username  = username
@@ -56,12 +59,7 @@ module WidgetApi
     end
   end
 
-  class << self
-    attr_accessor :username, :password
-  end
-
-  authenticate_with SessionToken, login_url: "https://api.widgets.example/login",
-                                  username: -> { WidgetApi.username }, password: -> { WidgetApi.password }
+  authenticate_with SessionToken, login_url: "https://api.widgets.example/login"   # expects WidgetApi.username and .password
 end
 
 WidgetApi.configure do |config|
@@ -73,7 +71,7 @@ end
 Things to notice:
 
 - The login call uses a plain Faraday connection, not the module's client, so it does not pass through the module's own authenticator (which would recurse), error mapping or rate limiter. For a login endpoint that is what you want; map its failures yourself if the raw response is not enough.
-- The credentials are module settings read through callables, like every built-in. The strategy's own options are whatever its constructor declares.
+- The credentials are module settings named in `DEFAULTS`, like every built-in, so `authenticate_with SessionToken` declares `WidgetApi.username` and `WidgetApi.password` and the initializer fills them. A caller can still pass `username: -> { ... }` to read from elsewhere. The strategy's other options are whatever its constructor declares.
 - `refresh?` is called with the `MyApi::AuthenticationError` the API produced, so a scheme can inspect `error.http_status`, `error.json_body` or `error.header(...)` before deciding to renew.
 
 ## Testing a custom scheme

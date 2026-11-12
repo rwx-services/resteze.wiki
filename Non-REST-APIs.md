@@ -281,16 +281,12 @@ require "resteze"
 module CampaignApi
   include Resteze
 
-  class << self
-    attr_accessor :api_key
-  end
-
   configure do |config|
     config.api_base = "https://api.campaigns.example/"
     config.api_key  = ENV.fetch("CAMPAIGN_API_KEY")
   end
 
-  authenticate_with :bearer, token: -> { CampaignApi.api_key }
+  authenticate_with :bearer
 
   # This API reports some failures inside a 2xx body; see Responses and Errors
   class Response

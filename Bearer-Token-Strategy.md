@@ -6,11 +6,7 @@ A token in the `Authorization` header with a scheme prefix, `Bearer` by default.
 module WidgetApi
   include Resteze
 
-  class << self
-    attr_accessor :api_key
-  end
-
-  authenticate_with :bearer, token: -> { WidgetApi.api_key }
+  authenticate_with :bearer
 end
 
 WidgetApi.configure do |config|
@@ -22,7 +18,7 @@ end
 
 | Option | Default | Meaning |
 |---|---|---|
-| `token:` | required | The token: a callable (read on every request) or a literal |
+| `token:` | `:api_key` | Where the token comes from: a Symbol naming a module setting (read on every request), a callable, or a literal |
 | `scheme:` | `Bearer` | The prefix before the token in the header |
 
 ## What it sends
@@ -42,17 +38,19 @@ Authorization: Token 7f3a9c…
 
 **Another prefix.** APIs differ on the word before the token: `Bearer`, `Token`, `ApiKey`, a vendor name. `scheme:` sets it; the strategy does nothing else with it.
 
-**A token from elsewhere.** The callable can read anything. An application that runs its own token exchange and keeps the result in a store hands it over without the client knowing where it came from:
+**Another setting name.** `token: :access_token` expects `WidgetApi.access_token` instead of `api_key`, and declares it.
+
+**A token from elsewhere.** A callable can read anything. An application that runs its own token exchange and keeps the result in a store hands it over without the client knowing where it came from:
 
 ```ruby
-strategy :bearer, token: -> { TokenStore.current_for(:widget_api) }
+authenticate_with :bearer, token: -> { TokenStore.current_for(:widget_api) }
 ```
 
 Because the callable runs on every request, a store that refreshes the token in the background is picked up without any coordination with the client. What the strategy does not do is refresh the token itself when the API answers 401; a scheme that can renew its own credential is a [[Custom Authentication Strategies|custom strategy]] with `refresh?`.
 
 ## When the token is missing
 
-A `token:` that resolves to `nil` raises an `ArgumentError` on the first request, naming the option and the strategy, rather than sending `Authorization: Bearer ` and letting the API answer 401.
+A setting that is still `nil` on the first request raises an `ArgumentError` naming it (`WidgetApi.api_key is not set; the bearer authentication strategy needs it`) rather than sending `Authorization: Bearer ` and letting the API answer 401.
 
 ## Testing a client that uses it
 

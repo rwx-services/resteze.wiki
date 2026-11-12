@@ -20,10 +20,6 @@ require "resteze"
 module WidgetApi
   include Resteze
 
-  class << self
-    attr_accessor :api_key
-  end
-
   configure do |config|
     config.api_base     = "https://api.widgets.example/"
     config.api_key      = ENV.fetch("WIDGET_API_KEY")
@@ -36,7 +32,7 @@ end
 
 `include Resteze` is what creates `WidgetApi::Client`, `WidgetApi::ApiResource` and the rest (see [[Home]] for the full list). `configure` yields the module itself, so the settings are plain class-level accessors on `WidgetApi`.
 
-Resteze ships five settings: `api_base`, `open_timeout`, `read_timeout`, `logger` and `proxy`. Anything else your API needs, such as `api_key` above, you add with `attr_accessor` and it works the same way.
+Resteze ships five settings: `api_base`, `open_timeout`, `read_timeout`, `logger` and `proxy`. `api_key` above is declared by the authentication line in the next section, which expects it. Anything else your API needs you add with `attr_accessor` on the module and it works the same way.
 
 ## 2. Authentication
 
@@ -44,7 +40,7 @@ Name the scheme and hand it the credential in the module's `Authenticator`:
 
 ```ruby
 module WidgetApi
-  authenticate_with :bearer, token: -> { WidgetApi.api_key }
+  authenticate_with :bearer
 end
 ```
 
@@ -183,17 +179,13 @@ require "resteze"
 module WidgetApi
   include Resteze
 
-  class << self
-    attr_accessor :api_key
-  end
-
   configure do |config|
     config.api_base = "https://api.widgets.example/"
     config.api_key  = ENV.fetch("WIDGET_API_KEY")
     config.logger   = Logger.new(nil)
   end
 
-  authenticate_with :bearer, token: -> { WidgetApi.api_key }
+  authenticate_with :bearer
 
   class Widget < ApiResource
     include List
