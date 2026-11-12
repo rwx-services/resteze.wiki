@@ -162,10 +162,13 @@ ActiveSupport::Notifications.subscribe("request.campaign_api") do |event|
   event.payload[:request_id]  # the Request-Id header
   event.payload[:api_module]  # "CampaignApi"
   event.payload[:exception]   # ["CampaignApi::RateLimitError", "…"] when the request raised
+  event.payload[:rate_limit]  # { limit:, remaining:, reset: } when the RateLimiter reports one
 end
 ```
 
 The event fires whether the request succeeded or raised. When it raised with an HTTP response behind it, including an error from `body_error`, `status` and `request_id` are filled in from that response, so a histogram keyed on status sees the 429s and the 503s next to the 200s. A connection failure has no status and leaves both keys unset. With no subscribers the instrumentation costs nothing.
+
+Time spent waiting on a rate limit is not inside this event, because the limiter waits before the request starts. It has its own event, `rate_limit.wait.<key>`, described on [[Rate Limits#instrumentation|Rate Limits]].
 
 ## Checklist for a new client
 

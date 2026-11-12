@@ -190,6 +190,26 @@ CampaignApi.rate_limiter = CampaignApi::RateLimiter.new(clock: -> { Time.now.to_
 
 The `clock` and `sleeper` arguments exist for exactly that reason: tests inject a fake clock whose "sleeps" advance time instead of waiting, which is how the gem's own strategy tests run in milliseconds.
 
+## Instrumentation
+
+The request event described on [[Responses and Errors]] cannot see the limiter's waits, because they happen before the request starts, and it never fires at all for a request the limiter refused. So the limiter has its own event. `rate_limit.wait.<key>` fires every time `wait` is called, whether by a strategy before sending or by the client before a retry:
+
+```ruby
+ActiveSupport::Notifications.subscribe("rate_limit.wait.campaign_api") do |event|
+  event.duration              # milliseconds actually waited
+  event.payload[:seconds]     # the wait asked for, after max_wait clamping
+  event.payload[:reason]      # :throttle (a strategy) or :retry (after a 429)
+  event.payload[:attempt]     # 1, 2, … for :retry; absent for :throttle
+  event.payload[:on_wait]     # :sleep or :raise
+  event.payload[:exception]   # set when on_wait: :raise refused the request instead of waiting
+  event.payload[:api_module]  # "CampaignApi"
+end
+```
+
+Summing `duration` tells you how much time the client loses to rate limiting; counting events by `reason` tells you how often it is paced versus how often the API pushed back. A refused request shows up here with `exception` set, which is the only place it shows up.
+
+The request event also gains `payload[:rate_limit]`, the limiter's view of the quota after each exchange (`limit`, `remaining`, `reset`) whenever the limiter reports one, so a remaining-quota gauge comes from the events you already subscribe to.
+
 ## Deciding what to build
 
 For a new client, answer these in order:
