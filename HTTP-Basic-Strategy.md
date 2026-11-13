@@ -31,6 +31,8 @@ Authorization: Basic dXNlcjpwYXNz
 
 The value is the base64 of `username:password`, as RFC 7617 describes. The strategy builds it with Ruby's packer and needs no `base64` gem.
 
+A username cannot contain a colon: the server splits the decoded value on the first one, so `acme:ops` would log in as `acme` with the wrong password and get an unexplained 401. The strategy raises an `ArgumentError` naming the username instead. A password may contain colons freely.
+
 Basic is only as private as the connection carrying it, since base64 is an encoding, not encryption. Use it over HTTPS, which every `api_base` should be anyway.
 
 ## Variants
