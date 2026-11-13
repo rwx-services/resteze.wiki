@@ -24,10 +24,12 @@ A path is handed to `File.read` as given, so a relative path resolves against th
 | `cert:` | `:client_cert` | The client certificate: a Symbol naming a module setting, a callable, or a literal, each giving a PEM string or a path to a PEM file |
 | `key:` | `:client_key` | The private key, in the same forms |
 | `passphrase:` | `:client_key_passphrase` | Decrypts an encrypted private key; `nil` (the usual case) means the key is not encrypted |
-| `ca_file:` | none | Path to a CA bundle that verifies the *server*, when the system store does not know its issuer |
-| `verify:` | `true` | Whether to verify the server's certificate at all. `false` is for development against a self-signed endpoint and nothing else |
+| `ca_file:` | `:ca_file` | Path to a CA bundle that verifies the *server*, when the system store does not know its issuer; `nil` means the system store |
+| `verify:` | `true` | Whether to verify the server's certificate at all. `false` is for development against a self-signed endpoint and nothing else, and a warning is logged every time a connection is built with it |
 
 PEM versus path is detected by content: a value containing `-----BEGIN` is used as PEM, anything else is read as a file path. Paths should be absolute; see below.
+
+`client_key_passphrase` and `ca_file` are optional settings: `authenticate_with :mtls` declares them on the module like the other two, but `WidgetApi.authenticator.missing_settings` reports only `client_cert` and `client_key`, so a boot-time check passes for an unencrypted key against a server the system store already trusts.
 
 ## Where the credential comes from
 

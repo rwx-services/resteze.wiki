@@ -22,7 +22,7 @@ WidgetApi.configure do |config|
 end
 ```
 
-That is the whole of it. `authenticate_with :api_key` expects `WidgetApi.api_key`, declares the accessor, and reads it on every request, so a key rotated by reassigning `WidgetApi.api_key` takes effect at once. A setting that is still `nil` when a request goes out raises an `ArgumentError` naming it, `WidgetApi.api_key is not set`, instead of sending an empty credential. `WidgetApi.authenticator.missing_settings` lists the expected settings that are still `nil`, for a check at boot.
+That is the whole of it. `authenticate_with :api_key` expects `WidgetApi.api_key`, declares the accessor, and reads it on every request, so a key rotated by reassigning `WidgetApi.api_key` takes effect at once. A setting that is still `nil` when a request goes out raises an `ArgumentError` naming it, `WidgetApi.api_key is not set`, instead of sending an empty credential. `WidgetApi.authenticator.missing_settings` lists the required settings that are still `nil`, for a check at boot; a scheme's optional ones, such as a key passphrase, are not reported.
 
 Each built-in scheme has its own page with its options, what it sends, and how to test a client that uses it:
 
@@ -70,7 +70,7 @@ A retry after `refresh?` is one request to the [[Rate Limits|rate limiter]] and 
 `WidgetApi.authenticator` is built once from `WidgetApi::Authenticator`. Assign another to replace it, which tests do to swap credentials, or `nil` to go back to the default:
 
 ```ruby
-WidgetApi.authenticator = Resteze::Authenticator.new(strategy: Resteze::Authenticator::Bearer.new(token: "test"))
+WidgetApi.authenticator = Resteze::Authenticator.new(strategies: [Resteze::Authenticator::Bearer.new(token: "test")])
 ```
 
 Whatever is assigned is told which module it serves, so it raises `WidgetApi`'s errors.
