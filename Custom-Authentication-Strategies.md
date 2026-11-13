@@ -11,6 +11,7 @@ Implement `apply`; add `connection_options` and `refresh?` when the scheme needs
 | `apply(request, state)` | yes | Add the credential to `request.headers`, `request.params` or `request.query`. `query` always goes in the query string whatever the HTTP method |
 | `connection_options` | no | Faraday options the scheme needs on the connection, such as `ssl:`. Called once per thread when the connection is built |
 | `refresh?(error, attempt, state)` | no | After a `MyApi::AuthenticationError` (401 or 403): renew the credential and return `true` to have the request sent once more, or `false`. `attempt` counts failures so far, starting at 1 |
+| `sensitive_keys` | yes, in practice | Where `apply` put the credential, as `{ headers: [...], query: [...], params: [...] }`, so the client can mask it in the `DEBUG` log, which prints the whole request. Leave it out and the credential is logged |
 
 Two rules keep it correct under concurrency:
 
@@ -48,6 +49,11 @@ module WidgetApi
 
       state[:session_token] = login
       true
+    end
+
+    # Masked in the DEBUG log, which otherwise prints every header.
+    def sensitive_keys
+      { headers: ["X-Session-Token"] }
     end
 
     private

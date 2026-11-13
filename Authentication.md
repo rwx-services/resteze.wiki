@@ -63,6 +63,20 @@ The client consults the authenticator at three points:
 
 A retry after `refresh?` is one request to the [[Rate Limits|rate limiter]] and two events to [[Responses and Errors#instrumentation|instrumentation]], so a renewed credential is visible in the metrics as a 401 followed by a 200.
 
+## Credentials and the log
+
+At `Logger::DEBUG` the client logs each request in full, headers and query string included. Every built-in tells the client where it put the credential, and the client writes `[REDACTED]` there in the logged copy; the request itself is untouched. `Authorization` and `Proxy-Authorization` are masked no matter what, so a credential added through an overridden `request_headers` is covered too. A custom scheme declares its own through `sensitive_keys`; see [[Custom Authentication Strategies]].
+
+```
+WidgetApi::Client Full Request:
+
+GET http://api.widgets.example/widgets/42
+User-Agent: Ruby/3.4.2 Faraday/2.15.1 (net_http) Resteze/0.5.0 WidgetApi/1.0.0
+Accept: application/json
+Content-Type: application/json
+X-Api-Key: [REDACTED]
+```
+
 `request.query` is new with the authenticator: parameters put there go in the query string regardless of the HTTP method, where `params` becomes the body for anything but GET, HEAD and DELETE. `Client#execute_request` accepts `query:` directly too, for the rare endpoint that wants both a body and a query string.
 
 ## Replacing the instance
