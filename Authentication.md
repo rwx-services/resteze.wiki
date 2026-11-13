@@ -71,7 +71,7 @@ At `Logger::DEBUG` the client logs each request in full, headers and query strin
 WidgetApi::Client Full Request:
 
 GET http://api.widgets.example/widgets/42
-User-Agent: Ruby/3.4.2 Faraday/2.15.1 (net_http) Resteze/0.5.0 WidgetApi/1.0.0
+User-Agent: Ruby/3.4.2 Faraday/2.15.1 (net_http) Resteze/1.0.0 WidgetApi/1.0.0
 Accept: application/json
 Content-Type: application/json
 X-Api-Key: [REDACTED]

@@ -2,7 +2,7 @@
 
 The [[REST APIs]] page showed `retrieve`, `list`, `save` and `destroy` producing `GET /widgets/42`, `GET /widgets`, `POST /widgets` and `DELETE /widgets/42` with nothing declared. This page explains the layer that decided those routes, the `action` DSL, and how to use it when an API does not look like that.
 
-Available from Resteze 0.5.0. A resource that declares nothing behaves exactly as it did in 0.4.0.
+Available from Resteze 1.0.0. A resource that declares nothing behaves exactly as it did in 0.4.0.
 
 ## The problem it solves
 
@@ -16,7 +16,7 @@ POST /users/track                 { "events": [...] }
 POST /users/export/ids
 ```
 
-Same resources, same operations, but the id travels as a parameter and the operation is named in the path. Before 0.5.0 each of those meant overriding a path method or writing a `request` call by hand. With the DSL they are one line each, and the client still reads like a Resteze client: `CampaignApi::Campaign.retrieve("abc")`, `CampaignApi::Campaign.list`, `CampaignApi::User.track(events: [...])`.
+Same resources, same operations, but the id travels as a parameter and the operation is named in the path. Before 1.0.0 each of those meant overriding a path method or writing a `request` call by hand. With the DSL they are one line each, and the client still reads like a Resteze client: `CampaignApi::Campaign.retrieve("abc")`, `CampaignApi::Campaign.list`, `CampaignApi::User.track(events: [...])`.
 
 ## Every operation is an action
 

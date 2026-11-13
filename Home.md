@@ -37,7 +37,7 @@ Every one of those is a real subclass that lives in your module, so you can reop
 
 | Version | Notes |
 |---|---|
-| 0.5.0 | Adds the `action` DSL (see [[Non-REST APIs]]) and the `Destroy` mixin. Completes the error hierarchy so every HTTP failure, including 404, 409 and 422, is a `MyApi::Error` and `rescue MyApi::Error` is the catch-all; adds `Response#success?`, `Response.body_error` (see [[Responses and Errors]]), `RateLimitError` and the per-module `RateLimiter` with four built-in strategies (see [[Rate Limits]]). Breaking for code that rescued `Faraday::` classes directly; switch to the `MyApi::` names |
+| 1.0.0 | Adds the `action` DSL (see [[Non-REST APIs]]) and the `Destroy` mixin. Completes the error hierarchy so every HTTP failure, including 404, 409 and 422, is a `MyApi::Error` and `rescue MyApi::Error` is the catch-all; adds `Response#success?`, `Response.body_error` (see [[Responses and Errors]]), `RateLimitError` and the per-module `RateLimiter` with four built-in strategies (see [[Rate Limits]]). Breaking for code that rescued `Faraday::` classes directly; switch to the `MyApi::` names |
 | 0.4.0 | Instrumentation via ActiveSupport::Notifications |
 
 The full changelog and the reference docs (`docs/API.md`, `docs/ACTIONS.md`, `docs/ADVANCED_USAGE.md`, `docs/TESTING.md`) live in the repository.
