@@ -35,6 +35,16 @@ end
 
 The template is the resource's whole path, in place of the slug Resteze would derive from the class name. A segment written `:name` is a **path value**: a blank that every call fills in. The id still goes on the end.
 
+A resource with a template knows it is nested, and you can ask it:
+
+```ruby
+WidgetApi::Item.nested?      # => true
+WidgetApi::Item.path_params  # => [:catalog_name]
+WidgetApi::Catalog.nested?   # => false
+```
+
+Records answer `nested?` as well.
+
 A few rules, all checked when the class loads:
 
 - A template needs at least one token. With none, set `resource_slug` instead.
