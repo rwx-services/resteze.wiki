@@ -1,8 +1,8 @@
 # Nested Resources
 
-> **Introduced in v1.0.1.** `path_template`, `nested?` and the `parent:` reference are not available in earlier versions.
+> **Introduced in v1.1.0.** `path_template`, `nested?` and the `parent:` reference are not available in earlier versions.
 >
-> v1.0.1 is not yet released. `path_template` is merged (PR #33); `destroy` on a nested resource is in PR #35, open on 2026-11-17.
+> v1.1.0 is not yet released. The feature is merged to `main`; the version number itself is set in PR #36, open on 2026-11-17.
 
 Some resources only exist under a parent. The parent's id is part of every path:
 
@@ -79,7 +79,7 @@ WidgetApi::Item.archive("sku1", catalog_name: "shoes", reason: "old")
 # POST /catalogs/shoes/items/sku1/archive   body: {"reason":"old"}
 ```
 
-A path value is percent-encoded for the path, so `catalog_name: "red shoes"` is sent as `/catalogs/red%20shoes/items`. It never appears in the query string or the body. Leave one out and you get `WidgetApi::InvalidRequestError` with `param` set to its name, before any request is sent. The same goes for a value of `.` or `..`, which a URL would treat as a step out of the path.
+A path value is percent-encoded for the path, so `catalog_name: "red shoes"` is sent as `/catalogs/red%20shoes/items`. It never appears in the query string or the body. Leave one out and you get `WidgetApi::InvalidRequestError` with `param` set to its name, before any request is sent. The same goes for a value of `.` or `..`, which a URL would treat as a step out of the path, and for an id of `.` or `..`.
 
 ## 3. Records remember where they live
 

@@ -1,6 +1,6 @@
 # REST APIs
 
-> **`Destroy` needs v1.0.1.** `include Destroy`, `widget.destroy` and `Widget.destroy(id)` on this page are not in 1.0.0. They are in PR #35, open on 2026-11-17, for release in 1.0.1. Everything else here works in 1.0.0.
+> **`Destroy` needs v1.1.0.** `include Destroy`, `widget.destroy` and `Widget.destroy(id)` on this page are not in 1.0.0. They are merged to `main` for release in 1.1.0, which is not yet released (PR #36, open on 2026-11-17, sets the version). Everything else here works in 1.0.0.
 
 This page builds a client for an API that follows REST conventions: one path per collection, the id in the path for a single record, GET to read, POST to create, PUT to update, DELETE to remove, JSON both ways.
 
