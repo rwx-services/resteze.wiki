@@ -41,7 +41,7 @@ A resource with a template knows it is nested, and you can ask it:
 
 ```ruby
 WidgetApi::Item.nested?      # => true
-WidgetApi::Item.path_params  # => [:catalog_name]
+WidgetApi::Item.path_tokens  # => [:catalog_name]
 WidgetApi::Catalog.nested?   # => false
 ```
 
