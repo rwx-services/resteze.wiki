@@ -75,7 +75,7 @@ WidgetApi::Item.archive("sku1", catalog_name: "shoes", reason: "old")
 # POST /catalogs/shoes/items/sku1/archive   body: {"reason":"old"}
 ```
 
-A path value never appears in the query string or the body. Leave one out and you get `WidgetApi::InvalidRequestError` with `param` set to its name, before any request is sent. The same goes for a value of `.` or `..`, which a URL would treat as a step out of the path.
+A path value is percent-encoded for the path, so `catalog_name: "red shoes"` is sent as `/catalogs/red%20shoes/items`. It never appears in the query string or the body. Leave one out and you get `WidgetApi::InvalidRequestError` with `param` set to its name, before any request is sent. The same goes for a value of `.` or `..`, which a URL would treat as a step out of the path.
 
 ## 3. Records remember where they live
 
