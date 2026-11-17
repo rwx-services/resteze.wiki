@@ -2,7 +2,7 @@
 
 > **Introduced in v1.0.1.** `path_template`, `nested?` and the `parent:` reference are not available in earlier versions.
 >
-> v1.0.1 is not yet released: PR #33 was open on 2026-11-17.
+> v1.0.1 is not yet released. `path_template` is merged (PR #33); `destroy` on a nested resource is in PR #35, open on 2026-11-17.
 
 Some resources only exist under a parent. The parent's id is part of every path:
 
@@ -11,6 +11,7 @@ GET  /catalogs/shoes/items              Item.list(catalog_name: "shoes")
 GET  /catalogs/shoes/items/sku1         Item.retrieve("sku1", catalog_name: "shoes")
 POST /catalogs/shoes/items              item.save      (no id yet)
 PUT  /catalogs/shoes/items/sku1         item.save      (has an id)
+DELETE /catalogs/shoes/items/sku1       item.destroy   (with include Destroy)
 POST /catalogs/shoes/items/sku1/archive item.archive
 ```
 
@@ -67,6 +68,9 @@ WidgetApi::Item.retrieve("sku1", catalog_name: "shoes")
 
 WidgetApi::Item.new(catalog_name: "shoes", values: { price: 10 }).save
 # POST /catalogs/shoes/items            body: {"price":10}
+
+WidgetApi::Item.destroy("sku1", catalog_name: "shoes")
+# DELETE /catalogs/shoes/items/sku1     (with include Destroy)
 
 WidgetApi::Item.bulk_update(catalog_name: "shoes", items: [...])
 # POST /catalogs/shoes/items/bulk_update
@@ -139,7 +143,7 @@ What `parent:` is, and is not:
 - It is a plain reference. Resteze stores it and gives it back.
 - It travels with the path values: every record in a list gets it, and it survives `refresh` and `save`.
 - It is never fetched, never serialized, and never read for path values. Pass those too.
-- It is accepted wherever path values are: `list`, `retrieve`, `new` and the class forms of actions.
+- It is accepted wherever path values are: `list`, `retrieve`, `new`, `destroy` and the class forms of actions.
 
 Give it a better name with an alias:
 
