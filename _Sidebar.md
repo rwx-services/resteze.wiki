@@ -3,6 +3,7 @@
 - [[Home]]
 - [[REST APIs]]
 - [[Non-REST APIs]]
+- [[Nested Resources]]
 - [[Responses and Errors]]
 - [[Authentication]]
   - [[API Key Strategy]]
