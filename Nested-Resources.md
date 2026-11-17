@@ -1,6 +1,8 @@
 # Nested Resources
 
-> **Not yet released.** This page describes `path_template`, which ships in 1.0.1 (PR #33, open on 2026-11-17).
+> **Introduced in v1.0.1.** `path_template`, `nested?` and the `parent:` reference are not available in earlier versions.
+>
+> v1.0.1 is not yet released: PR #33 was open on 2026-11-17.
 
 Some resources only exist under a parent. The parent's id is part of every path:
 
